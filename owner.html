@@ -503,6 +503,8 @@ select,textarea.codebox{font:inherit}
       <div class="msg" id="btPhotoMsg" role="status"></div>
       <div class="bt-sec">Operasional</div>
       <label class="sw"><input type="checkbox" id="btAuto"><span class="trk"></span><span class="tx">Mulai otomatis saat panel dibuka<small>Bot langsung jalan setelah owner login.</small></span></label>
+      <label class="sw"><input type="checkbox" id="btNotify" checked><span class="trk"></span><span class="tx">Beritahu semua pengguna saat bot hidup / mati<small>Bot mengirim pesan ke semua pengguna saat dimulai dan saat dihentikan lewat tombol. Pesan yang sama tidak dikirim lagi dalam 2 menit.</small></span></label>
+      <label class="sw"><input type="checkbox" id="btNotifyClose" checked><span class="trk"></span><span class="tx">Beritahu juga saat tab ditutup mendadak<small>Pesan "bot dimatikan" dikirim otomatis ke pengguna saat tab atau jendela panel ditutup atau di-refresh. Tidak terkirim jika browser crash atau HP kehabisan baterai.</small></span></label>
       <label class="sw"><input type="checkbox" id="btAwake"><span class="trk"></span><span class="tx">Tahan layar tetap menyala<small>Mencegah HP atau laptop tidur selagi bot aktif (jika browser mendukung).</small></span></label>
       <div style="margin-top:14px"><button class="btn primary" id="btCfgSave" type="button">Simpan pengaturan</button></div>
       <div class="msg" id="btCfgMsg" role="status"></div>
