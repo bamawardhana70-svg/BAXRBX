@@ -753,13 +753,18 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('viewer'
 (function () {
   if (window.parent === window) return;
   document.documentElement.classList.add('autoh');
-  let last = 0;
-  const send = () => {
-    const h = Math.ceil(document.body.getBoundingClientRect().height);
-    if (h && h !== last) { last = h; window.parent.postMessage({bx: 'height', h}, '*'); }
-  };
-  new ResizeObserver(send).observe(document.body);
-  addEventListener('load', send); send();
+  let last=0;
+  const measure=()=>{const b=document.body,r=b.getBoundingClientRect();let m=Math.max(r.height,b.scrollHeight);
+    for(const c of b.children){const cr=c.getBoundingClientRect();if(cr.height)m=Math.max(m,cr.bottom-r.top)}
+    const cs=getComputedStyle(b);return Math.ceil(m+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0))};
+  const send=force=>{const h=measure();if(h>0&&(force===true||h!==last)){last=h;window.parent.postMessage({bx:'height',h:h},'*')}};
+  new ResizeObserver(()=>send()).observe(document.body);
+  new ResizeObserver(()=>send()).observe(document.documentElement);
+  addEventListener('resize',()=>send());addEventListener('load',()=>send(true));
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>send());
+  addEventListener('message',e=>{if(e.source===window.parent&&e.data&&(e.data.bx==='measure'||e.data.bx==='view'||e.data.bx==='theme'))send(e.data.bx==='measure')});
+  setInterval(()=>send(),700);
+  send(true);
   // Bagian iframe yang sedang terlihat di layar (dikirim induk) dipakai untuk posisi toast.
   addEventListener('message', e => {
     const d = e.data;

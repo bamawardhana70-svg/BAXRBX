@@ -10,13 +10,14 @@ const wibDay = (t) => Math.floor((t + WIB_MS) / DAY_MS);
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const BLAST_HARD = 20;   // batas keras blast audio per perintah (owner juga)
 const clamp = (n, a, b, d) => { n = Number(n); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 
 /* ───────────── Data lokal ───────────── */
 const DEF_CFG = {
-  token: "", open: true, musicPerDay: 3, obfusPerDay: 10, totalPerDay: 300, cooldown: 20, maxMb: 15, blastMax: 10,
+  token: "", open: true, musicPerDay: 3, obfusPerDay: 10, totalPerDay: 300, cooldown: 20, maxMb: 15, blastMax: 10, photoCloud: 0,
   ownerIds: "", autoStart: false, keepAwake: true, welcome: "",
-  photoUrl: "", photoId: ""   // foto yang ikut di setiap pesan bot: link https, atau file_id Telegram hasil upload dari panel owner
+  photoUrl: "", photoId: ""   // foto bot: photoCloud = waktu simpan foto di Firebase (node /botphoto, tanpa ID Telegram); photoUrl = link https; photoId = file_id lama
 };
 function loadState() {
   let s = null;
@@ -48,21 +49,21 @@ function addLog(kind, text, uid) {
 /* ───────────── Sinkron Firebase (token, pengaturan, limit pengguna) ───────────── */
 // Disimpan di node /botstate (hanya akun owner yang boleh baca dan tulis, lihat database.rules.json).
 // API key Roblox pengguna TIDAK ikut disinkronkan: tetap hanya di browser ini.
-const CLOUD_PATH = "/botstate.json";
+const CLOUD_PATH = "/botstate.json", PHOTO_PATH = "/botphoto.json";
 let cloudReady = false, cloudBusy = false, cloudTimer = 0, cloudRun = null;
 const cloudMsg = (t, k) => setMsg($("btCloudMsg"), t, k);
 const dbUrl = () => String((window.BAXDEV_FIREBASE && window.BAXDEV_FIREBASE.databaseURL) || "").replace(/\/+$/, "");
-async function cloudCall(method, body) {
+async function cloudCall(method, body, path) {
   const base = dbUrl();
   if (!base) throw new Error("Firebase belum dikonfigurasi.");
-  const res = await fetch(base + CLOUD_PATH + "?auth=" + encodeURIComponent(await ownerToken()), { method, body: body == null ? undefined : JSON.stringify(body), cache: "no-store" });
+  const res = await fetch(base + (path || CLOUD_PATH) + "?auth=" + encodeURIComponent(await ownerToken()), { method, body: body == null ? undefined : JSON.stringify(body), cache: "no-store" });
   if (res.status === 401 || res.status === 403) throw new Error("Firebase menolak akses. Publish database.rules.json terbaru di Firebase dulu.");
   if (!res.ok) throw new Error("Firebase HTTP " + res.status);
   return res.json().catch(() => null);
 }
 function cloudSnapshot() {
   const users = {};
-  for (const id in S.users) { const { apiKey, busy, pend, ...rest } = S.users[id]; users[id] = rest; }
+  for (const id in S.users) { const { apiKey, busy, pend, sel, ...rest } = S.users[id]; users[id] = rest; }
   return { updatedAt: S.mod || Date.now(), cfg: S.cfg, users, stats: S.stats };
 }
 function applyRemote(r) {
@@ -266,7 +267,31 @@ async function tg(method, params, signal) {
 const PH = new Set();   // "chat:id" pesan yang berupa foto (edit pakai editMessageCaption)
 const phKey = (c, i) => c + ":" + i;
 function phMark(c, i) { PH.add(phKey(c, i)); if (PH.size > 800) PH.delete(PH.values().next().value); }
-const photoRef = () => String(S.cfg.photoId || S.cfg.photoUrl || "").trim();
+// Foto dari Firebase (/botphoto): disimpan sebagai data gambar, tanpa ID Telegram. Pertama kali dikirim lewat upload file,
+// file_id hasilnya disimpan di memori supaya pesan berikutnya cepat. Kalau file_id ditolak, foto diunggah ulang.
+const PHOTO = { blob: null, fid: "", ts: 0, tried: 0 };
+const dataUrlToBlob = (d) => { const m = /^data:([^;,]+);base64,(.+)$/.exec(String(d || "")); if (!m) throw new Error("Data foto tidak valid."); const bin = atob(m[2]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: m[1] }); };
+const blobToDataUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error("Foto tidak bisa dibaca.")); r.readAsDataURL(b); });
+async function ensurePhoto() {
+  const ts = Number(S.cfg.photoCloud) || 0;
+  if (!ts || S.cloudOff || (PHOTO.blob && PHOTO.ts === ts) || Date.now() - PHOTO.tried < 60000) return;
+  PHOTO.tried = Date.now();
+  try {
+    const r = await cloudCall("GET", null, PHOTO_PATH);
+    if (r && r.data) { PHOTO.blob = dataUrlToBlob(r.data); PHOTO.ts = ts; PHOTO.fid = ""; photoBad = ""; }
+  } catch (e) { addLog("sistem", "Foto bot dari Firebase gagal dimuat: " + String((e && e.message) || e).slice(0, 100)); }
+}
+const photoRef = () => (S.cfg.photoCloud ? (PHOTO.fid || (PHOTO.blob ? "@cloud" : "")) : String(S.cfg.photoId || S.cfg.photoUrl || "").trim());
+async function sendPhotoApi(params) {
+  const ref = photoRef();
+  if (ref === "@cloud") {
+    const r = await tgFile("sendPhoto", params, "photo", PHOTO.blob, "bot.jpg");
+    const best = r.photo && r.photo[r.photo.length - 1];
+    if (best && best.file_id) PHOTO.fid = best.file_id;
+    return r;
+  }
+  return tg("sendPhoto", Object.assign({ photo: ref }, params));
+}
 let photoBad = "";
 const CAP_MAX = 1000;
 const visLen = (h) => String(h == null ? "" : h).replace(/<[^>]*>/g, "").replace(/&(?:amp|lt|gt|quot|#39);/g, "x").length;
@@ -274,20 +299,22 @@ const isPhotoErr = (e) => !!e && e.code !== 403 && e.code !== 401 && e.code !== 
 
 async function send(chat, text, extra) {
   extra = extra || {};
+  await ensurePhoto();
   const ref = photoRef();
   if (ref && ref !== photoBad) {
     const { disable_web_page_preview, ...pe } = extra;
     try {
       if (visLen(text) <= CAP_MAX) {
-        const m = await tg("sendPhoto", Object.assign({ chat_id: chat, photo: ref, caption: text, parse_mode: "HTML" }, pe));
+        const m = await sendPhotoApi(Object.assign({ chat_id: chat, caption: text, parse_mode: "HTML" }, pe));
         phMark(chat, m.message_id);
         return m;
       }
-      const p = await tg("sendPhoto", { chat_id: chat, photo: ref });
+      const p = await sendPhotoApi({ chat_id: chat });
       phMark(chat, p.message_id);
       return await tg("sendMessage", Object.assign({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }, extra));
     } catch (e) {
       if (!isPhotoErr(e)) throw e;
+      if (S.cfg.photoCloud && PHOTO.fid && ref === PHOTO.fid) { PHOTO.fid = ""; return send(chat, text, extra); }   // file_id ditolak: unggah ulang dari data Firebase
       photoBad = ref;
       addLog("sistem", "Foto bot ditolak Telegram (" + String(e.message).slice(0, 120) + "). Pesan dikirim tanpa foto. Atur ulang foto di panel.");
     }
@@ -373,8 +400,9 @@ async function robloxUpload(u, o) {
   if (!res.ok || data.ok === false) throw new Error(maskKey(data.message || text.slice(0, 240) || "Upload gagal (HTTP " + res.status + ")", u));
   let assetId = data.pending ? null : data.assetId;
   const op = data.operationPath || null;
-  for (let i = 0; !assetId && data.pending && op && i < 20; i++) {
-    await sleep(i < 3 ? 1000 : 2000);
+  const spd = clamp(o.speed, 1, 4, 1);
+  for (let i = 0; !assetId && data.pending && op && i < 20 * spd; i++) {
+    await sleep((i < 3 * spd ? 1000 : 2000) / spd);
     let r;
     try { r = await api("/api/roblox-asset-status", { method: "POST", json: { apiKey: u.apiKey, operationPath: op } }); } catch (e) { continue; }
     const st = await r.json().catch(() => ({}));
@@ -392,6 +420,7 @@ async function resolveUsername(name) {
 }
 
 /* ───────────── Limit ───────────── */
+const BLAST_CAP = () => BLAST_HARD;   // semua pengguna maksimal 20 link per perintah
 const isOwnerId = (id) => String(S.cfg.ownerIds || "").split(/[\s,]+/).filter(Boolean).indexOf(String(id)) > -1;
 function rollStats() { const d = wibDay(Date.now()); if (S.stats.day !== d) { S.stats.day = d; S.stats.music = 0; S.stats.obfus = 0; } }
 function usageOf(u) {
@@ -421,7 +450,7 @@ const T = {
   help: () =>
     "<b>BAXDEV Bot</b>\nUpload musik dari link YouTube ke Roblox dan obfuscate kode Lua langsung dari Telegram.\n\n" +
     "<b>Mulai</b>\n1. Kirim <code>/roblox ID_atau_username API_KEY</code> (hanya perlu untuk upload musik)\n2. Pilih menu di bawah, atau langsung kirim link YouTube\n\n" +
-    "<b>Audio (YouTube)</b>\n/audio  kirim link YouTube\n/blastaudio  banyak link sekaligus (satu link per baris)\n\n" +
+    "<b>Audio (YouTube)</b>\n/audio  kirim link YouTube\n/blastaudio  banyak link sekaligus (satu link per baris, maksimal 20)\nSetelah link terkirim, pilih speed lagu 1× sampai 4× (lagu dipercepat penuh, durasi memendek, tanpa dipotong).\n\n" +
     "<b>Obfuscation</b>\n/obfus  samarkan kode Lua / Luau (kirim kode sebagai teks atau file .lua / .txt)\n\n" +
     "<b>Akun dan info</b>\n/roblox  simpan akun Roblox\n/akun  lihat akun tersimpan\n/status  sisa limit hari ini\n/riwayat  10 upload terakhir\n/antrean  cek antrean bot\n/userid  ambil ID Telegram kamu\n/ping  cek bot aktif\n/batal  batalkan perintah menunggu\n/logout  hapus akun dan API key kamu\n\n" +
     "API key dipakai hanya untuk upload ke akun Roblox kamu, dan pesan /roblox otomatis dihapus dari chat." +
@@ -591,6 +620,8 @@ function dispatchCallback(q) {
   tg("answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
   if (!q || !q.message || !q.from) return;
   const c = String(q.data || "");
+  const sp = /^spd(\d{3}|x)$/.exec(c);
+  if (sp) { handleSpeed(q, sp[1]).catch(() => {}); return; }
   if (MENU_CMDS.indexOf(c) < 0) return;
   if (q.message.photo) phMark(q.message.chat.id, q.message.message_id);
   dispatchMessage({ message_id: q.message.message_id, from: q.from, chat: q.message.chat, date: Math.floor(Date.now() / 1000), text: "/" + c, viaCb: true });
@@ -635,7 +666,7 @@ async function startLinks(chat, u, id, links, blast) {
   if (deny) { await send(chat, esc(deny)); return; }
   const valid = links.filter(linkKind);
   if (!valid.length) { await send(chat, "Link tidak dikenali. Bot ini hanya menerima link YouTube (TikTok tidak didukung)."); return; }
-  const cap = blast ? (isOwnerId(id) ? 30 : clamp(S.cfg.blastMax, 1, 30, 10)) : 1;
+  const cap = blast ? BLAST_CAP(id) : 1;
   let list = valid.slice(0, cap), notes = [];
   if (valid.length > list.length) notes.push((valid.length - list.length) + " link dilewati (maksimal " + cap + " per perintah)");
   if (links.length > valid.length) notes.push((links.length - valid.length) + " link dilewati karena bukan YouTube");
@@ -645,44 +676,114 @@ async function startLinks(chat, u, id, links, blast) {
     if (list.length > left) { notes.push((list.length - left) + " link dilewati karena sisa limit musik hari ini " + left); list = list.slice(0, left); }
   }
   if (E.queue.length >= MAX_QUEUE) { await send(chat, "Antrean bot sedang penuh. Coba lagi beberapa menit lagi."); return; }
-  u.busy = true; u.pend = null;
-  E.queue.push({ kind: "links", chat, id, u, links: list, notes, maxBytes: Math.min(20, clamp(S.cfg.maxMb, 1, 20, 15)) * 1048576 });
+  u.pend = null;
+  const sel = { chat, id, links: list, notes, maxBytes: Math.min(20, clamp(S.cfg.maxMb, 1, 20, 15)) * 1048576, at: Date.now(), msg: null };
+  u.sel = sel;
+  const lines = list.map((l, i) => (i + 1) + ". " + esc(shortLink(l))).join("\n");
+  sel.msg = await send(chat, "<b>Diterima: " + list.length + " link</b>\n" + lines + (notes.length ? "\n\n" + esc(notes.join(". ")) + "." : "") +
+    "\n\n<b>Pilih speed lagu</b>\nLagu dipercepat sesuai pilihan tanpa dipotong. Contoh 2×: lagu 10 menit jadi 5 menit. 1× = kecepatan asli.", { reply_markup: SPEED_KB });
+}
+const SPEEDS = [1, 1.25, 1.5, 2, 3, 4];
+const spdLabel = (n) => String(n).replace(".", ",") + "\u00d7";
+const SPEED_KB = { inline_keyboard: [SPEEDS.slice(0, 3).map((n) => kb1(spdLabel(n), "spd" + Math.round(n * 100))), SPEEDS.slice(3).map((n) => kb1(spdLabel(n), "spd" + Math.round(n * 100))), [kb1("Batal", "spdx")]] };
+const LINK_PARALLEL = 2;   // jumlah link yang diproses bersamaan (tidak lagi tergantung pilihan speed)
+// Speed = kecepatan putar lagu: durasi jadi durasi/speed (10 menit di 2x = 5 menit), seluruh lagu tetap utuh tanpa dipotong.
+async function applySpeed(blob, speed) {
+  if (!speed || speed === 1) return { blob, ext: null };
+  if (!window.lamejs) throw new Error("Encoder audio belum siap. Muat ulang halaman /owner lalu coba lagi.");
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !window.OfflineAudioContext) throw new Error("Browser tidak mendukung pemrosesan audio.");
+  const ctx = new AC();
+  let decoded;
+  try { decoded = await ctx.decodeAudioData(await blob.arrayBuffer()); }
+  catch (e) { throw new Error("Audio tidak bisa diproses untuk speed " + spdLabel(speed) + "."); }
+  finally { try { await ctx.close(); } catch (e) { /* abaikan */ } }
+  const chs = Math.min(decoded.numberOfChannels, 2);
+  const rate = Math.min(decoded.sampleRate, 44100);
+  const outLen = Math.max(1, Math.ceil(decoded.duration * rate / speed));
+  const off = new OfflineAudioContext(chs, outLen, rate);
+  const src = off.createBufferSource();
+  src.buffer = decoded;
+  src.playbackRate.value = speed;
+  src.connect(off.destination);
+  src.start(0);
+  const rendered = await off.startRendering();
+  const enc = new lamejs.Mp3Encoder(chs, rendered.sampleRate, 128);
+  const toInt = (f, a, n) => { const o = new Int16Array(n); for (let i = 0; i < n; i++) { const v = f[a + i] * 32767; o[i] = v < -32768 ? -32768 : v > 32767 ? 32767 : v | 0; } return o; };
+  const L = rendered.getChannelData(0), R = chs === 2 ? rendered.getChannelData(1) : null;
+  const parts = [], BLOCK = 1152 * 8;
+  for (let i = 0, k = 0; i < L.length; i += BLOCK, k++) {
+    const n = Math.min(BLOCK, L.length - i);
+    const out = R ? enc.encodeBuffer(toInt(L, i, n), toInt(R, i, n)) : enc.encodeBuffer(toInt(L, i, n));
+    if (out.length) parts.push(new Int8Array(out));
+    if (k % 48 === 47) await sleep(0);
+  }
+  const last = enc.flush();
+  if (last.length) parts.push(new Int8Array(last));
+  return { blob: new Blob(parts, { type: "audio/mpeg" }), ext: "mp3" };
+}
+async function handleSpeed(q, v) {
+  const chat = q.message.chat.id, mid = q.message.message_id, id = String(q.from.id), u = S.users[id], sel = u && u.sel;
+  if (q.message.photo) phMark(chat, mid);
+  const say = (t, kb) => edit(chat, mid, t, { reply_markup: kb || BACK_KB }).catch(() => {});
+  if (!sel || !sel.msg || sel.msg.message_id !== mid) { say("Pilihan sudah tidak berlaku. Kirim link lagi untuk memulai."); return; }
+  if (v === "x") { u.sel = null; say("Dibatalkan."); return; }
+  if (Date.now() - sel.at > 10 * 60e3) { u.sel = null; say("Pilihan kedaluwarsa. Kirim link lagi untuk memulai."); return; }
+  if (u.busy) { say("Masih ada proses yang berjalan. Tunggu selesai dulu, lalu kirim link lagi."); u.sel = null; return; }
+  if (E.queue.length >= MAX_QUEUE) { say("Antrean bot sedang penuh. Coba lagi beberapa menit lagi."); return; }
+  u.sel = null; u.busy = true;
+  E.queue.push({ kind: "links", chat: sel.chat, id: sel.id, u, links: sel.links, notes: sel.notes, maxBytes: sel.maxBytes, speed: v === "x" ? 1 : clamp(Number(v) / 100, 1, 4, 1), msg: sel.msg });
   renderStatus();
   pump();
 }
 async function runLinks(j) {
   const { u, chat, links, notes } = j;
+  const speed = clamp(j.speed, 1, 4, 1);
+  const par = Math.min(LINK_PARALLEL, links.length);
   const rows = links.map((l) => ({ l, label: "", st: "menunggu" }));
-  let msg = null, ok = 0, fail = 0;
+  let msg = j.msg || null, ok = 0, fail = 0, done = 0, chain = Promise.resolve();
   const view = (head, tail) => "<b>" + head + "</b>\n" + rows.map((r, i) => (i + 1) + ". " + esc(r.label || shortLink(r.l)) + "\n    " + r.st).join("\n") + (notes && notes.length ? "\n\n" + esc(notes.join(". ")) + "." : "") + (tail ? "\n\n" + tail : "");
-  const upd = (head, tail, kb) => (msg ? edit(chat, msg, view(head, tail), kb ? { reply_markup: kb } : undefined).catch(() => {}) : Promise.resolve());
-  try {
-    msg = await send(chat, view("Diterima: " + links.length + " link"));
-    for (let i = 0; i < links.length; i++) {
-      const r = rows[i];
-      try {
-        r.st = "mengunduh dan convert..."; await upd("Memproses " + (i + 1) + " dari " + links.length);
-        const a = await fetchLinkAudio(r.l, i, links.length, j.maxBytes);
-        r.label = cleanName(a.title, "Audio " + hhmm() + "-" + (i + 1));
-        r.st = "mengunggah ke Roblox..."; await upd("Memproses " + (i + 1) + " dari " + links.length);
-        const mime = { mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", flac: "audio/flac" }[a.ext];
-        const up = await robloxUpload(u, { blob: a.blob, filename: "audio." + a.ext, name: r.label, assetType: "Audio", mime });
-        rollStats();
-        const use = usageOf(u);
-        use.music++; u.total.music = (u.total.music || 0) + 1; S.stats.music++; S.stats.totalMusic++;
-        pushHist(u, "musik", r.label, up.assetId);
-        r.st = up.assetId ? "berhasil, ID: <code>" + esc(up.assetId) + "</code>" : "terkirim, masih diproses Roblox";
-        addLog("music", "Link audio " + (up.assetId ? "berhasil: " + r.label + " (" + up.assetId + ")" : "terkirim: " + r.label), j.id);
-        ok++;
-      } catch (e) {
-        const reason = maskKey(e && e.message, u) || "Terjadi kesalahan.";
-        r.st = "gagal: " + esc(reason.slice(0, 120));
-        addLog("gagal", "Link audio gagal: " + reason, j.id);
-        fail++;
-      }
-      await upd("Memproses " + (i + 1) + " dari " + links.length);
-      if (i < links.length - 1) await sleep(1500);
+  const prog = () => "Memproses: " + done + " dari " + links.length + " selesai (speed " + spdLabel(speed) + ")";
+  // Edit pesan dijalankan berurutan supaya urutan tampilan tidak tertukar saat beberapa link diproses bersamaan.
+  const upd = (head, tail, kb) => { if (!msg) return Promise.resolve(); chain = chain.then(() => edit(chat, msg, view(head, tail), kb ? { reply_markup: kb } : undefined).catch(() => {})); return chain; };
+  const one = async (i) => {
+    const r = rows[i];
+    try {
+      r.st = "mengunduh dan convert..."; await upd(prog());
+      const a = await fetchLinkAudio(r.l, i, links.length, j.maxBytes);
+      r.label = cleanName(a.title, "Audio " + hhmm() + "-" + (i + 1));
+      if (speed !== 1) { r.st = "mempercepat lagu " + spdLabel(speed) + "..."; await upd(prog()); const sp = await applySpeed(a.blob, speed); a.blob = sp.blob; a.ext = sp.ext || a.ext; }
+      r.st = "mengunggah ke Roblox..."; await upd(prog());
+      const mime = { mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", flac: "audio/flac" }[a.ext];
+      const up = await robloxUpload(u, { blob: a.blob, filename: "audio." + a.ext, name: r.label, assetType: "Audio", mime, speed: LINK_PARALLEL });
+      rollStats();
+      const use = usageOf(u);
+      use.music++; u.total.music = (u.total.music || 0) + 1; S.stats.music++; S.stats.totalMusic++;
+      pushHist(u, "musik", r.label, up.assetId);
+      r.st = up.assetId ? "berhasil, ID: <code>" + esc(up.assetId) + "</code>" : "terkirim, masih diproses Roblox";
+      addLog("music", "Link audio " + (up.assetId ? "berhasil: " + r.label + " (" + up.assetId + ")" : "terkirim: " + r.label) + " [speed " + spdLabel(speed) + "]", j.id);
+      ok++;
+    } catch (e) {
+      const reason = maskKey(e && e.message, u) || "Terjadi kesalahan.";
+      r.st = "gagal: " + esc(reason.slice(0, 120));
+      addLog("gagal", "Link audio gagal: " + reason, j.id);
+      fail++;
     }
+    done++;
+    await upd(prog());
+  };
+  try {
+    if (!msg) msg = await send(chat, view("Diterima: " + links.length + " link"));
+    else await upd(prog());
+    let next = 0;
+    const worker = async () => {
+      while (next < links.length) {
+        const i = next++;
+        await one(i);
+        if (next < links.length) await sleep(1500 / par);
+      }
+    };
+    await Promise.all(Array.from({ length: par }, worker));
     u.lastAt = Date.now();
     const left = isOwnerId(j.id) ? "tanpa limit" : Math.max(0, limitOf("music", u) - usageOf(u).music) + " lagi hari ini";
     await upd("Selesai: " + ok + " berhasil, " + fail + " gagal", "Sisa musik: " + left + (ok ? "\nDipakai di Roblox: <code>rbxassetid://ID</code>" : ""), LINKS_DONE_KB);
@@ -809,7 +910,7 @@ async function onMessage(m) {
   if (cmd === "batal") {
     const qi = E.queue.findIndex((j) => j.u === u);
     if (qi > -1) { E.queue.splice(qi, 1); u.busy = false; renderStatus(); }
-    const had = !!u.pend || qi > -1; u.pend = null;
+    const had = !!u.pend || !!u.sel || qi > -1; u.pend = null; u.sel = null;
     await ui(m, had ? "Dibatalkan." : "Tidak ada perintah yang menunggu. Proses yang sudah berjalan tidak bisa dibatalkan.", BACK_KB); return;
   }
   if (cmd === "antrean") { await ui(m, "<b>Antrean bot</b>\nSedang berjalan: " + E.active + "\nMenunggu: " + E.queue.length + "\nProses kamu: " + (u.busy ? "ada yang berjalan atau mengantre" : "tidak ada"), REFRESH_KB("antrean")); return; }
@@ -846,7 +947,7 @@ async function onMessage(m) {
     const links = extractLinks(cm && cm[2] || "");
     if (links.length) { await startLinks(chat, u, id, links, true); return; }
     u.pend = { mode: "blast", at: Date.now() };
-    await ui(m, "<b>Blast Audio</b>\nKirim beberapa link YouTube, satu link per baris (maksimal " + (isOwnerId(id) ? 30 : clamp(S.cfg.blastMax, 1, 30, 10)) + " per perintah). Bisa juga langsung: <code>/blastaudio</code> lalu link di baris berikutnya.", PEND_KB); return;
+    await ui(m, "<b>Blast Audio</b>\nKirim beberapa link YouTube, satu link per baris (maksimal " + BLAST_CAP(id) + " per perintah). Bisa juga langsung: <code>/blastaudio</code> lalu link di baris berikutnya.", PEND_KB); return;
   }
   if (cmd === "status") { await ui(m, T.status(u, id), REFRESH_KB("status")); save(); return; }
   if (cmd === "logout") { delete u.robloxId; delete u.robloxName; delete u.apiKey; save(); addLog("akun", "Logout: " + u.name, id); await send(chat, "Akun Roblox dan API key kamu sudah dihapus dari bot.", { reply_markup: BACK_KB }); return; }
@@ -990,9 +1091,9 @@ function saveCfg() {
 function renderPhotoState() {
   const el = $("btPhotoState"); if (!el) return;
   const c = S.cfg;
-  el.textContent = c.photoId ? "Foto aktif: hasil upload dari panel ini." : c.photoUrl ? "Foto aktif dari link: " + c.photoUrl.slice(0, 80) : "Belum ada foto. Pesan bot dikirim tanpa foto.";
+  el.textContent = c.photoCloud ? "Foto aktif: tersimpan di Firebase (" + fmtT(c.photoCloud) + "). Tidak butuh ID Telegram." : c.photoId ? "Foto aktif: hasil upload dari panel ini." : c.photoUrl ? "Foto aktif dari link: " + c.photoUrl.slice(0, 80) : "Belum ada foto. Pesan bot dikirim tanpa foto.";
 }
-function fileToJpeg(file, maxSide) {
+function fileToJpeg(file, maxSide, quality) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
@@ -1001,7 +1102,7 @@ function fileToJpeg(file, maxSide) {
         const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
         const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
         const cx = cv.getContext("2d"); cx.fillStyle = "#000"; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
-        cv.toBlob((b) => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error("Gambar tidak bisa diproses.")); }, "image/jpeg", 0.9);
+        cv.toBlob((b) => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error("Gambar tidak bisa diproses.")); }, "image/jpeg", quality || 0.9);
       } catch (e) { URL.revokeObjectURL(url); reject(e); }
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("File bukan gambar yang bisa dibaca (pakai JPG, PNG, atau WEBP).")); };
@@ -1014,31 +1115,33 @@ async function savePhoto() {
   const url = String($("btPhotoUrl").value || "").trim();
   if (!file && !url) { setMsg(msg, "Pilih file gambar atau isi link foto (https).", "err"); return; }
   if (file) {
-    if (!TOKEN_RE.test(String(S.cfg.token || ""))) { setMsg(msg, "Simpan token bot dulu supaya foto bisa diunggah ke Telegram.", "err"); return; }
-    const first = String(S.cfg.ownerIds || "").split(/[\s,]+/).filter(Boolean)[0];
-    if (!first) { setMsg(msg, "Isi ID Telegram kamu di kolom Tanpa limit, simpan pengaturan, lalu coba lagi. Foto diunggah dulu ke chat kamu dengan bot untuk mendapat file_id.", "err"); return; }
-    setMsg(msg, "Mengunggah foto ke Telegram...");
+    setMsg(msg, "Menyimpan foto ke Firebase...");
     try {
-      const jpg = await fileToJpeg(file, 1280);
-      const r = await tgFile("sendPhoto", { chat_id: first, caption: "Foto bot disimpan. Foto ini sekarang dipakai di setiap pesan bot." }, "photo", jpg, "bot.jpg");
-      const best = r.photo && r.photo[r.photo.length - 1];
-      if (!best || !best.file_id) throw new Error("Telegram tidak mengembalikan file_id foto.");
-      S.cfg.photoId = best.file_id; S.cfg.photoUrl = ""; photoBad = "";
+      if (S.cloudOff) throw new Error("Sinkron Firebase dimatikan. Aktifkan dulu di bagian Firebase.");
+      let jpg = await fileToJpeg(file, 1024, 0.86);
+      if (jpg.size > 450 * 1024) jpg = await fileToJpeg(file, 800, 0.78);
+      if (jpg.size > 700 * 1024) throw new Error("Foto terlalu besar setelah dikompres. Pakai gambar yang lebih kecil.");
+      const ts = Date.now();
+      await cloudCall("PUT", { data: await blobToDataUrl(jpg), updatedAt: ts }, PHOTO_PATH);
+      PHOTO.blob = jpg; PHOTO.fid = ""; PHOTO.ts = ts; PHOTO.tried = 0; photoBad = "";
+      S.cfg.photoCloud = ts; S.cfg.photoId = ""; S.cfg.photoUrl = "";
       $("btPhotoFile").value = "";
       save(true); fillForm();
-      setMsg(msg, "Foto tersimpan dan langsung dipakai di semua pesan bot.", "ok");
+      setMsg(msg, "Foto tersimpan di Firebase dan langsung dipakai di semua pesan bot.", "ok");
     } catch (e) {
-      setMsg(msg, /chat not found|forbidden|blocked/i.test(String(e.message)) ? "Telegram menolak: kirim /start ke bot dari akun Telegram owner dulu, lalu coba lagi." : "Gagal mengunggah foto: " + e.message, "err");
+      setMsg(msg, /menolak akses|HTTP 40[13]/i.test(String(e.message)) ? "Firebase menolak: publish database.rules.json terbaru (ada node botphoto) lalu coba lagi." : "Gagal menyimpan foto: " + e.message, "err");
     }
     return;
   }
   if (!/^https:\/\/\S+$/i.test(url)) { setMsg(msg, "Link foto harus diawali https:// dan mengarah langsung ke gambar (JPG / PNG).", "err"); return; }
-  S.cfg.photoUrl = url; S.cfg.photoId = ""; photoBad = "";
+  S.cfg.photoUrl = url; S.cfg.photoId = ""; S.cfg.photoCloud = 0; PHOTO.blob = null; PHOTO.fid = ""; photoBad = "";
   save(true); fillForm();
   setMsg(msg, "Link foto disimpan. Kalau Telegram tidak bisa mengambilnya, bot otomatis kirim tanpa foto (lihat log).", "ok");
 }
 function clearPhoto() {
-  S.cfg.photoUrl = ""; S.cfg.photoId = ""; photoBad = "";
+  const hadCloud = !!S.cfg.photoCloud;
+  S.cfg.photoUrl = ""; S.cfg.photoId = ""; S.cfg.photoCloud = 0; PHOTO.blob = null; PHOTO.fid = ""; PHOTO.ts = 0; photoBad = "";
+  if (hadCloud && !S.cloudOff) cloudCall("DELETE", null, PHOTO_PATH).catch(() => {});
   if ($("btPhotoFile")) $("btPhotoFile").value = "";
   save(true); fillForm();
   setMsg($("btPhotoMsg"), "Foto dihapus. Pesan bot dikirim tanpa foto.", "ok");

@@ -495,7 +495,7 @@ select,textarea.codebox{font:inherit}
       <div class="bt-sec">Foto bot</div>
       <p class="note" style="margin-top:0">Foto ini ikut di setiap pesan bot (caption foto maksimal 1024 karakter; pesan lebih panjang dikirim sebagai foto lalu teks). Pilih salah satu: unggah dari perangkat, atau tempel link gambar https.</p>
       <div class="bt-grid" style="margin-top:12px">
-        <div><label for="btPhotoFile">Unggah foto</label><input id="btPhotoFile" type="file" accept="image/*"><div class="bt-hint">Dikirim sekali ke chat Telegram pertama di kolom "ID Telegram tanpa limit" untuk mendapat file_id, jadi kirim /start ke bot dari akun itu dulu.</div></div>
+        <div><label for="btPhotoFile">Unggah foto</label><input id="btPhotoFile" type="file" accept="image/*"><div class="bt-hint">Disimpan di Firebase (node botphoto), tanpa perlu ID Telegram atau /start. Dikompres otomatis dan ikut terbaca di semua browser owner.</div></div>
         <div><label for="btPhotoUrl">Atau link foto (https)</label><input id="btPhotoUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://contoh.com/foto.jpg"><div class="bt-hint">Harus link langsung ke gambar (JPG / PNG).</div></div>
       </div>
       <div class="bt-hint" id="btPhotoState" style="margin-top:10px"></div>
@@ -1433,6 +1433,7 @@ if(configured){
   onAuthStateChanged(auth,user=>{ if(user)enter(user); else showLogin(); });
 }
 </script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script type="module" src="owner-bot.js"></script>
 <script>
 // Simulasi serangan database. Murni tampilan: tidak ada fetch/XHR/WebSocket di sini.

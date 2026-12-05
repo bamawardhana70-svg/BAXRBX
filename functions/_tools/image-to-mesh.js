@@ -10,12 +10,12 @@ export default `<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000'/%3E%3Cpath d='M32 10 54 32 32 54 10 32Z' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M17.5 26.5 37.5 46.5M24.5 19.5 44.5 39.5M17.5 37.5 37.5 17.5M24.5 44.5 44.5 24.5' stroke='%23fff' stroke-opacity='.6' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg1:#030b07;--bg2:#0a1a10;
-  --glass:rgba(190,255,215,.07);--glass-hi:rgba(190,255,215,.16);
-  --rim-hi:rgba(190,255,215,.6);--rim-lo:rgba(190,255,215,.16);
-  --ink:#effff5;--ink-2:rgba(190,255,215,.74);--track:rgba(190,255,215,.17);
-  --accent:#5fe0a0;--accent-ink:#03140a;
-  --orb1:#5fe0a0;--orb2:#22a05a;--orb3:#beffd7;--orb4:#11522d;
+  --bg1:#050505;--bg2:#101010;
+  --glass:rgba(255,255,255,.07);--glass-hi:rgba(255,255,255,.16);
+  --rim-hi:rgba(255,255,255,.6);--rim-lo:rgba(255,255,255,.14);
+  --ink:#fff;--ink-2:rgba(255,255,255,.74);--track:rgba(255,255,255,.17);
+  --accent:#8cfe00;--accent-ink:#0a0a0a;
+  --orb1:#8cfe00;--orb2:#4a8a00;--orb3:#b6ff4d;--orb4:#2a4d00;
   --lift:0 26px 64px rgba(0,0,0,.5);--well:rgba(0,0,0,.4);
 }
 
@@ -88,18 +88,18 @@ h1{margin:14px 0 8px;font-size:clamp(34px,6vw,56px);font-weight:300;letter-spaci
 .model3d-control input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;margin:0;background:transparent;cursor:pointer;--fill:50%}
 .model3d-control input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:99px;background:linear-gradient(90deg,var(--accent) var(--fill),var(--track) var(--fill));box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
 .model3d-control input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9.5px;border-radius:50%;border:1px solid rgba(255,255,255,.95);
-  background:radial-gradient(circle at 32% 26%,#eafff2,rgba(255,255,255,.85) 42%,rgba(255,255,255,.6));box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 -3px 6px rgba(0,0,0,.14);transition:transform .18s}
+  background:radial-gradient(circle at 32% 26%,#fff,rgba(255,255,255,.85) 42%,rgba(255,255,255,.6));box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 -3px 6px rgba(0,0,0,.14);transition:transform .18s}
 .model3d-control input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
 .model3d-control input[type=range]::-moz-range-track{height:7px;border-radius:99px;background:var(--track)}
 .model3d-control input[type=range]::-moz-range-progress{height:7px;border-radius:99px;background:var(--accent)}
-.model3d-control input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;border:1px solid #fff;background:radial-gradient(circle at 32% 26%,#eafff2,rgba(255,255,255,.7));box-shadow:0 5px 14px rgba(0,0,0,.4)}
+.model3d-control input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;border:1px solid #fff;background:radial-gradient(circle at 32% 26%,#fff,rgba(255,255,255,.7));box-shadow:0 5px 14px rgba(0,0,0,.4)}
 .model3d-control input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:99px}
 
 .model3d-toggle{display:flex;align-items:flex-start;gap:12px;font-size:14px;font-weight:600;cursor:pointer}
 .model3d-toggle input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:46px;height:28px;margin:0;border-radius:99px;cursor:pointer;
   background:var(--track);box-shadow:inset 0 1px 3px rgba(0,0,0,.3),inset 0 0 0 1px var(--rim-lo);transition:background .25s}
 .model3d-toggle input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
-  background:radial-gradient(circle at 32% 26%,#eafff2,rgba(255,255,255,.85) 55%,rgba(255,255,255,.62));box-shadow:0 3px 8px rgba(0,0,0,.4);transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .25s}
+  background:radial-gradient(circle at 32% 26%,#fff,rgba(255,255,255,.85) 55%,rgba(255,255,255,.62));box-shadow:0 3px 8px rgba(0,0,0,.4);transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .25s}
 .model3d-toggle input[type=checkbox]:checked{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 94%,#fff),color-mix(in srgb,var(--accent) 74%,transparent))}
 .model3d-toggle input[type=checkbox]:checked::after{transform:translateX(18px);background:var(--accent-ink)}
 .model3d-toggle input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -804,20 +804,22 @@ function resetModel3D() {
   if(window.parent!==window)window.parent.postMessage({bx:'top'},'*');else window.scrollTo({top:0,behavior:'smooth'});
 }
 /* Tema dari halaman induk: warna dasar + palet 3 warna (terang, sedang, gelap). */
-function applyBxTheme(data) {
-  if(!data||!/^#[0-9a-fA-F]{6}$/.test(data.bg)||!Array.isArray(data.p)||data.p.length!==3) return;
-  const p=data.p.map(color=>Array.isArray(color)&&color.length===3?color.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null);
-  if(p.some(color=>!color)) return;
+function applyBxTheme(data){
+  if(!data||!/^#[0-9a-fA-F]{6}$/.test(data.bg)||!Array.isArray(data.p)||data.p.length!==3)return;
+  const p=data.p.map(c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null);
+  if(p.some(c=>!c))return;
   const base=[1,3,5].map(i=>parseInt(data.bg.substr(i,2),16));
   const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
-  const rgb=color=>'rgb('+color.join(',')+')',rgba=(color,alpha)=>'rgba('+color.join(',')+','+alpha+')';
-  const set=(name,value)=>document.documentElement.style.setProperty(name,value);
+  const rgb=c=>'rgb('+c.join(',')+')',rgba=(c,a)=>'rgba('+c.join(',')+','+a+')';
+  const set=(n,v)=>document.documentElement.style.setProperty(n,v);
+  const strong=data.role==='owner'||data.role==='premium';
   set('--bg1',data.bg);set('--bg2',rgb(mix(base,p[2],.16)));
   set('--orb1',rgb(p[1]));set('--orb2',rgb(p[2]));set('--orb3',rgb(p[0]));set('--orb4',rgb(mix(p[2],base,.5)));
   set('--accent',rgb(p[0]));set('--accent-ink',data.bg);
-  set('--glass',rgba(p[0],.07));set('--glass-hi',rgba(p[0],.16));set('--rim-hi',rgba(p[0],.6));set('--rim-lo',rgba(p[0],.16));
-  set('--track',rgba(p[0],.17));set('--ink-2',rgba(p[0],.74));
-  if(data.scheme==='light'||data.scheme==='dark') set('color-scheme',data.scheme);
+  if(Array.isArray(data.accent)&&data.accent.length===3){const ac=data.accent.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0))));set('--accent',rgb(ac));set('--accent-ink','#0a0a0a');set('--orb1',rgb(ac));set('--orb2',rgb(mix(ac,base,.5)));set('--orb3',rgb(mix(ac,[255,255,255],.35)));set('--orb4',rgb(mix(ac,base,.78)))}
+  set('--glass',rgba(p[0],strong?.08:.07));set('--glass-hi',rgba(p[0],strong?.18:.16));set('--rim-hi',rgba(p[0],.6));set('--rim-lo',rgba(p[0],strong?.24:.16));
+  set('--track',rgba(p[0],.17));set('--ink',rgb(p[0]));set('--ink-2',rgba(p[0],.74));
+  if(data.scheme==='light'||data.scheme==='dark')set('color-scheme',data.scheme);
 }
 window.addEventListener('message',event=>{
   if(event.source===window.parent&&event.data&&event.data.bx==='theme') applyBxTheme(event.data);
@@ -855,9 +857,17 @@ updateModel3DOptimizeUI(0);syncModel3DActions();
   if(window.parent===window)return;
   document.documentElement.classList.add('autoh');
   let last=0;
-  const send=()=>{const h=Math.ceil(document.body.getBoundingClientRect().height);if(h&&h!==last){last=h;window.parent.postMessage({bx:'height',h:h},'*')}};
-  new ResizeObserver(send).observe(document.body);
-  addEventListener('load',send);send();
+  const measure=()=>{const b=document.body,r=b.getBoundingClientRect();let m=Math.max(r.height,b.scrollHeight);
+    for(const c of b.children){const cr=c.getBoundingClientRect();if(cr.height)m=Math.max(m,cr.bottom-r.top)}
+    const cs=getComputedStyle(b);return Math.ceil(m+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0))};
+  const send=force=>{const h=measure();if(h>0&&(force===true||h!==last)){last=h;window.parent.postMessage({bx:'height',h:h},'*')}};
+  new ResizeObserver(()=>send()).observe(document.body);
+  new ResizeObserver(()=>send()).observe(document.documentElement);
+  addEventListener('resize',()=>send());addEventListener('load',()=>send(true));
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>send());
+  addEventListener('message',e=>{if(e.source===window.parent&&e.data&&(e.data.bx==='measure'||e.data.bx==='view'||e.data.bx==='theme'))send(e.data.bx==='measure')});
+  setInterval(()=>send(),700);
+  send(true);
 })();
 </script>
 </body>

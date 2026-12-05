@@ -7624,8 +7624,10 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     nls[idx].classList.add('active');
                 if (mls[idx])
                     mls[idx].classList.add('active');
-                if (['mesh', 'skybox', 'obfus'].includes(page))
+                if (['mesh', 'skybox', 'obfus'].includes(page)) {
                     toolOpen(page);
+                    setTimeout(() => { if (typeof pushToolThemeAll === 'function') pushToolThemeAll(); }, 150);
+                }
                 if (page === 'shop' && typeof shopOpen === 'function')
                     shopOpen();
                 if (page === 'library') {
@@ -9845,7 +9847,12 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 const ov = document.getElementById('clear-lib-overlay');
                 const cnt = document.getElementById('clear-lib-count');
                 if (cnt) cnt.textContent = S.library.length + ' item';
-                if (ov) { ov.hidden = false; ov.classList.add('visible'); }
+                if (ov) {
+                    // Pindahkan ke <body>: #app ikut di-blur saat popup terbuka, jadi popup tidak boleh berada di dalam #app.
+                    if (ov.parentElement !== document.body) document.body.appendChild(ov);
+                    ov.hidden = false;
+                    ov.classList.add('visible');
+                }
             }
             function closeClearLibraryModal() {
                 const ov = document.getElementById('clear-lib-overlay');
@@ -10998,7 +11005,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     frame.setAttribute('sandbox', 'allow-scripts allow-downloads');
                     frame.setAttribute('allow', 'clipboard-write; fullscreen');
                     frame.setAttribute('allowfullscreen', '');
-                    frame.addEventListener('load', () => { pushToolTheme(frame); toolViewSync(); });
+                    frame.addEventListener('load', () => { pushToolTheme(frame); toolViewSync(); [300, 1200, 3000].forEach(ms => setTimeout(() => { try { frame.contentWindow && frame.contentWindow.postMessage({ bx: 'measure' }, '*'); } catch (e) {} }, ms)); });
                     if (name === 'mesh' || name === 'skybox' || name === 'obfus') {
                         // Tool melaporkan tinggi isinya lewat postMessage; iframe dibuat setinggi isi supaya cuma halaman utama yang di-scroll.
                         frame.classList.add('tool-frame-auto');
@@ -11330,22 +11337,60 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 const mono = (window.BX_THEMES && window.BX_THEMES.mono && window.BX_THEMES.mono.p) || [[236, 237, 241], [176, 178, 184], [124, 126, 132]];
                 return { bx: 'theme', bg: window.__bxThemeMeta || '#050505', p: window.__bxPalette || mono, scheme: toolScheme() };
             }
-            // Mesh dan Obfus selalu bertema hijau (sama dengan Shop), tool lain tetap mengikuti tema halaman.
-            const TOOL_GREEN = { bx: 'theme', bg: '#030b07', p: [[190, 255, 215], [95, 224, 160], [34, 160, 90]], scheme: 'dark' };
+            // Mesh dan Obfus mengikuti tema utama web: panel mono + aksen lime (sama dengan nav, Shop, Library).
+            // Kalau tema warna kustom (Owner/Member) aktif, palet dan aksennya ikut warna itu. Peran akun (Owner/Member/Free) ikut dikirim.
+            const TOOL_ACCENT = [140, 254, 0];
+            const TOOL_MONO = [[246, 246, 247], [176, 178, 184], [124, 126, 132]];
             function toolIsGreen(frame) {
                 return Object.keys(toolState).some(n => (n === 'mesh' || n === 'obfus') && toolState[n] && toolState[n].frame === frame);
+            }
+            function toolRole() {
+                const cl = document.body.classList;
+                return cl.contains('developer-mode') ? 'owner' : (cl.contains('premium-user') ? 'premium' : 'free');
+            }
+            // Aksen diambil dari CSS halaman (--accent-blue) supaya selalu sama dengan nav, tombol, Shop, Library.
+            function toolPageAccent() {
+                try {
+                    const v = getComputedStyle(document.documentElement).getPropertyValue('--accent-blue').trim();
+                    let m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(v);
+                    if (m)
+                        return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+                    m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(v);
+                    if (m)
+                        return [+m[1], +m[2], +m[3]];
+                } catch (e) {}
+                return TOOL_ACCENT;
+            }
+            function toolThemeFor(frame) {
+                const out = Object.assign({}, toolThemePayload(), { role: toolRole() });
+                if (toolIsGreen(frame)) {
+                    out.accent = toolPageAccent();
+                    out.scheme = 'dark';
+                }
+                return out;
             }
             function pushToolTheme(frame) {
                 if (!frame)
                     return;
-                const green = toolIsGreen(frame);
-                frame.style.colorScheme = green ? 'dark' : toolScheme();
-                if (frame.contentWindow)
-                    frame.contentWindow.postMessage(green ? TOOL_GREEN : toolThemePayload(), '*');
+                const payload = toolThemeFor(frame);
+                frame.style.colorScheme = payload.scheme || 'dark';
+                if (frame.contentWindow) {
+                    frame.contentWindow.postMessage(payload, '*');
+                    frame.contentWindow.postMessage({ bx: 'measure' }, '*');
+                }
             }
             function pushToolThemeAll() {
                 Object.keys(toolState).forEach(name => pushToolTheme(toolState[name] && toolState[name].frame));
             }
+            // Tema kustom / peran akun bisa berubah kapan saja (login, owner, Member habis): kirim ulang ke semua tool.
+            (function () {
+                let q = 0;
+                const again = () => { clearTimeout(q); q = setTimeout(pushToolThemeAll, 60); };
+                try {
+                    new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+                    new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+                } catch (e) {}
+            })();
             window.toolsReady = true;
 
             // ── INIT ──────────────────────────────────────────────
@@ -14715,34 +14760,19 @@ html[data-style="glass"][data-theme="mono"] #navbar{background:linear-gradient(1
 @media (prefers-reduced-motion:reduce){#page-shop .sx-pkg{transition:none}}
 </style>
 <style id="bx-green-shop">
-/* Shop bertema hijau (sama dengan tool Mesh dan Obfus). Hanya #page-shop; halaman lain tidak berubah. */
-#page-shop{
-  --text:#e4fff0; --text2:rgba(190,255,215,.74); --text3:rgba(190,255,215,.6);
-  --surface:rgba(95,224,160,.07); --surface-hover:rgba(95,224,160,.15);
-  --glass:rgba(95,224,160,.08); --glass-border:rgba(95,224,160,.28); --glass-strong:rgba(95,224,160,.16);
-  --silver:#5fe0a0; --accent-blue:#5fe0a0; --silver-hi:#beffd7; --silver-lo:#22a05a;
-  --chrome:linear-gradient(180deg,#beffd7 0%,#5fe0a0 48%,#22a05a 100%); --on-accent:#03140a;
-  --g-fill:linear-gradient(145deg,rgba(95,224,160,.16),rgba(34,160,90,.045) 55%,rgba(95,224,160,.09));
-  --g-fill-hi:linear-gradient(145deg,rgba(95,224,160,.26),rgba(34,160,90,.08) 55%,rgba(95,224,160,.14));
-  --g-line:rgba(95,224,160,.30); --g-line-hi:rgba(140,255,190,.62);
-  --g-spec:inset 0 1px 0 rgba(190,255,215,.34),inset 0 -1px 0 rgba(95,224,160,.08),inset 0 0 28px rgba(95,224,160,.06);
-  --bw-panel:linear-gradient(180deg,#0f3a24 0%,#0a2517 30%,#06160d 65%,#04100a 100%);
-  --bw-ring:linear-gradient(180deg,#6be8a8 0%,#2f9a63 45%,#134a2c 100%);
-}
-#page-shop .page-title,#page-shop .sx-hero h2,#page-shop .sx-bal b,#page-shop .sx-num,#page-shop .sx-sum .amt{color:#d9ffe8}
-#page-shop .sx-hero::after{background:radial-gradient(circle,rgba(95,224,160,.30),transparent 68%)}
-#page-shop .sx-pkg:hover,#page-shop .sx-pkg.hot{border-color:var(--g-line-hi)}
-#page-shop .sx-pkg.hot{box-shadow:var(--g-spec),0 0 34px rgba(95,224,160,.18)}
-#page-shop .sx-ico,#page-shop .sx-how i,#page-shop .shop-how i,#page-shop .shop-ico{background:rgba(95,224,160,.14);border-color:rgba(95,224,160,.34);color:#beffd7}
-#page-shop .sx-badge{background:var(--chrome);color:#03140a}
-#page-shop .sx-badge.soft{background:rgba(95,224,160,.18);color:#beffd7}
-#page-shop .sx-buy{background:var(--chrome);color:#03140a;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px rgba(34,160,90,.28)}
-#page-shop .sx-code{background:rgba(95,224,160,.08);border-color:rgba(140,255,190,.5)}
-#page-shop .shop-opt:hover:not(:disabled){border-color:rgba(140,255,190,.55)}
-#page-shop .sx-back:hover{color:#d9ffe8}
-#page-shop .sx-wait .dot{background:#5fe0a0;box-shadow:0 0 0 5px rgba(95,224,160,.18)}
-#page-shop .sx-pkg:focus-visible,#page-shop .shop-opt:focus-visible,#page-shop .shop-link:focus-visible{outline-color:#5fe0a0}
-#page-shop .btn-primary{background:var(--chrome) !important;color:#03140a !important;border-color:transparent !important}
+/* Shop: panel abu netral seperti Library, aksen hijau lime (#8cfe00). Hanya #page-shop. */
+#page-shop{--silver:#8cfe00;--accent-blue:#8cfe00;--silver-hi:#b6ff4d;--silver-lo:#6fcb00;--chrome:#8cfe00;--on-accent:#0a0a0a;--g-line-hi:rgba(140,254,0,.55)}
+#page-shop .sx-hero::after{content:none !important;display:none !important}
+#page-shop .sx-pkg:hover,#page-shop .sx-pkg.hot{border-color:rgba(140,254,0,.55)}
+#page-shop .sx-ico,#page-shop .sx-how i,#page-shop .shop-how i,#page-shop .shop-ico{background:rgba(140,254,0,.12);border-color:rgba(140,254,0,.32);color:#8cfe00}
+#page-shop .shop-card.plus .shop-ico{background:#8cfe00;color:#0a0a0a;border-color:transparent}
+#page-shop .sx-badge{background:#8cfe00;color:#0a0a0a}
+#page-shop .sx-badge.soft{background:rgba(140,254,0,.14);color:#8cfe00}
+#page-shop .sx-buy,#page-shop .shop-card.plus .shop-opt{background:#8cfe00;color:#0a0a0a;border-color:transparent}
+#page-shop .sx-code{border-color:rgba(140,254,0,.5)}
+#page-shop .shop-opt:hover:not(:disabled){border-color:rgba(140,254,0,.55)}
+#page-shop .sx-pkg:focus-visible,#page-shop .shop-opt:focus-visible,#page-shop .shop-link:focus-visible{outline-color:#8cfe00}
+#page-shop .btn-primary{background:#8cfe00 !important;color:#0a0a0a !important;border-color:transparent !important}
 </style>
 <script id="bx-shop-js">
 (function () {
@@ -17408,14 +17438,10 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
     document.querySelectorAll('#payment-body .plan-option').forEach(function (b) { b.addEventListener('click', function () { choosePlan('credit', Number(b.dataset.days)); }); });
     promoRefInit();
   };
+  // Semua pembelian (Top Up, Member, Member Plus, credit habis) membuka halaman Shop, bukan popup.
   window.openSubscriptionModal = function () {
-    var uid = currentUserId();
-    if (!uid) { toast('Isi Roblox User ID di Pengaturan dulu supaya credit tercatat di akunmu.', 'error'); navigate('settings'); settingsTab('roblox'); return; }
-    var draw = function () { var o = findActiveOrder(uid); if (o) renderPayment(o); else renderPlanChoice(); };
-    draw();
-    document.getElementById('subscription-overlay').classList.add('visible');
-    syncCredits();
-    loadPaymentConfig().then(function (changed) { if (changed && document.getElementById('subscription-overlay').classList.contains('visible')) draw(); });
+    try { closeSubscriptionModal(); } catch (x) {}
+    navigate('shop');
   };
 
   /* ---------- sinkronisasi ---------- */
