@@ -45,6 +45,14 @@ async function isOwnerSession(token, robloxId) {
   return String(robloxId || "").trim() === OWNER_ROBLOX_ID && await isOwnerToken(token);
 }
 
+// Bot Telegram milik owner (menu Bot Telegram di /owner): request dari browser owner yang sedang login boleh melewati gerbang
+// credit / VIP, karena batas pemakaian diatur sendiri oleh bot. Syarat: header X-BX-Bot: 1 DAN token Firebase lolos /isAdmin.
+async function isOwnerBot(request) {
+  if (request.headers.get("x-bx-bot") !== "1") return false;
+  const m = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") || "");
+  return !!m && await isOwnerToken(m[1]);
+}
+
 // vip/<robloxId>: { expiresAt (0 = permanen), plusUntil? (0 = permanen), ... }. VIP Plus selalu ikut VIP.
 function vipActive(v) { return !!v && (!v.expiresAt || v.expiresAt > Date.now()); }
 function plusActive(v) {
@@ -363,7 +371,7 @@ async function requireCredit(request, robloxId, mode, need) {
   return null;
 }
 
-return { POW_ENFORCE, POW_BITS, MAINTENANCE_TEXT, isScheduledMaintenance, OWNER_ROBLOX_ID, isOwnerSession, vipActive, plusActive, verifyIdToken, requireUser, requireVip, requireVipPlus, FREE_DAILY_LIMIT, VIP_PERIOD_MS, VIP_PERIOD_LIMIT, quotaBegin, quotaCommit, userFromRequest, requireCredit };
+return { isOwnerBot, POW_ENFORCE, POW_BITS, MAINTENANCE_TEXT, isScheduledMaintenance, OWNER_ROBLOX_ID, isOwnerSession, vipActive, plusActive, verifyIdToken, requireUser, requireVip, requireVipPlus, FREE_DAILY_LIMIT, VIP_PERIOD_MS, VIP_PERIOD_LIMIT, quotaBegin, quotaCommit, userFromRequest, requireCredit };
 })();
 
 const M_image_to_mesh = (() => {
@@ -3118,7 +3126,7 @@ return { onRequestPost, onRequestGet };
 })();
 
 const M_roblox_upload = (() => {
-const { requireUser, requireVip, requireCredit, userFromRequest } = M_auth;
+const { requireUser, requireVip, requireCredit, userFromRequest, isOwnerBot } = M_auth;
 
 const FIREBASE_DB_URL = "https://baxdev-rbx-default-rtdb.asia-southeast1.firebasedatabase.app";
 
@@ -3304,8 +3312,11 @@ async function handleUpload(context) {
   //  - Audio: saldo credit (granted - used) minimal 1. Credit dipotong HALAMAN setelah upload diterima (1 audio = 1 credit),
   //    jadi server hanya memeriksa, tidak memotong (supaya tidak dobel).
   //  - Decal / Model / Animasi (hasil tool): credit sesi tool sudah dipotong halaman, cukup pernah punya credit.
-  const creditDeny = await requireCredit(request, userId, assetType === "Audio" ? "balance" : "granted", 1);
-  if (creditDeny) return creditDeny;
+  const fromOwnerBot = await isOwnerBot(request);   // bot Telegram owner: limit diatur di bot, bukan lewat credit
+  if (!fromOwnerBot) {
+    const creditDeny = await requireCredit(request, userId, assetType === "Audio" ? "balance" : "granted", 1);
+    if (creditDeny) return creditDeny;
+  }
   const ok = async (obj) => json(obj);
 
   // Publish target: personal account (userId) by default, or a Group/community

@@ -41,6 +41,14 @@ export async function isOwnerSession(token, robloxId) {
   return String(robloxId || "").trim() === OWNER_ROBLOX_ID && await isOwnerToken(token);
 }
 
+// Bot Telegram milik owner (menu Bot Telegram di /owner): request dari browser owner yang sedang login boleh melewati gerbang
+// credit / VIP, karena batas pemakaian diatur sendiri oleh bot. Syarat: header X-BX-Bot: 1 DAN token Firebase lolos /isAdmin.
+export async function isOwnerBot(request) {
+  if (request.headers.get("x-bx-bot") !== "1") return false;
+  const m = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") || "");
+  return !!m && await isOwnerToken(m[1]);
+}
+
 // vip/<robloxId>: { expiresAt (0 = permanen), plusUntil? (0 = permanen), ... }. VIP Plus selalu ikut VIP.
 export function vipActive(v) { return !!v && (!v.expiresAt || v.expiresAt > Date.now()); }
 export function plusActive(v) {

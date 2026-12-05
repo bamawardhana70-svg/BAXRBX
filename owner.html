@@ -155,6 +155,32 @@ body{padding:0}
 }
 @media(prefers-reduced-motion:reduce){.nav button{transition:none}}
 </style>
+<style id="bot-style">
+/* Menu Bot Telegram */
+.badge.bad{color:var(--danger);border-color:rgba(255,90,90,.4)}
+.nav .cnt.ok{border-color:rgba(68,255,136,.4);color:var(--ok)}
+.sw{text-transform:none;letter-spacing:0;color:var(--text);margin:0;display:flex;align-items:flex-start;gap:12px;cursor:pointer;padding:6px 0}
+.sw input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.sw .trk{flex:0 0 auto;width:40px;height:23px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;transition:background .18s,border-color .18s;margin-top:1px}
+.sw .trk::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--text2);transition:transform .18s,background .18s}
+.sw input:checked+.trk{background:rgba(68,255,136,.22);border-color:rgba(68,255,136,.55)}
+.sw input:checked+.trk::after{transform:translateX(17px);background:var(--ok)}
+.sw input:focus-visible+.trk{outline:2px solid rgba(190,222,226,.7);outline-offset:2px}
+.sw .tx{font-size:14px;line-height:1.35}
+.sw .tx small{display:block;color:var(--text2);font-size:12px;margin-top:2px}
+.bt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bt-grid .full{grid-column:1/-1}
+.bt-sec{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text2);margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.bt-sec:first-of-type{margin-top:4px;padding-top:0;border-top:0}
+.bt-hint{font-size:11px;color:var(--text2);margin-top:4px;line-height:1.5}
+.bt-keyrow{display:flex;gap:8px}
+.bt-keyrow input{flex:1;min-width:0}
+.bt-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;margin:14px 0 4px}
+.bt-kv dt{color:var(--text2)}.bt-kv dd{margin:0;word-break:break-all}
+select,textarea.codebox{font:inherit}
+.bt-list{max-height:360px}
+@media(max-width:560px){.bt-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
   <!-- LOGIN -->
@@ -183,13 +209,15 @@ body{padding:0}
       <nav class="nav" id="nav" aria-label="Menu owner">
       <div class="nav-label">Utama</div>
       <button type="button" data-view="overview">Ringkasan<span class="cnt hide" id="navOrders"></span></button>
-      <button type="button" data-view="vip">VIP &amp; Kode</button>
+      <button type="button" data-view="vip">Member &amp; Kode</button>
       <button type="button" data-view="users">Pengguna</button>
       <div class="nav-label">Bisnis</div>
       <button type="button" data-view="promo">Promotor<span class="cnt hide" id="navPromo"></span></button>
       <button type="button" data-view="pay">Harga &amp; QRIS</button>
       <div class="nav-label">Situs</div>
       <button type="button" data-view="site">Situs</button>
+      <div class="nav-label">Bot</div>
+      <button type="button" data-view="bot">Bot Telegram<span class="cnt ok hide" id="navBot"></span></button>
       <div class="nav-label">Sistem</div>
       <button type="button" data-view="system">Sistem</button>
       </nav>
@@ -202,7 +230,7 @@ body{padding:0}
   <section class="view on" data-view="overview">
     <div class="view-head"><h1>Ringkasan</h1><p>Pesanan yang menunggu dan angka penting hari ini.</p></div>
     <div class="stats">
-      <div class="stat"><b id="statActive">0</b><span>VIP aktif</span></div>
+      <div class="stat"><b id="statActive">0</b><span>Member aktif</span></div>
       <div class="stat"><b id="statPending">0</b><span>Menunggu verifikasi</span></div>
       <div class="stat"><b id="statCodes">0</b><span>Kode tersedia</span></div>
       <div class="stat"><b id="statPromoters">0</b><span>Promotor</span></div>
@@ -215,9 +243,9 @@ body{padding:0}
     </div>
   </section>
   <section class="view" data-view="vip">
-    <div class="view-head"><h1>VIP &amp; Kode</h1><p>Atur VIP manual, durasi, dan kode akses premium.</p></div>
+    <div class="view-head"><h1>Member &amp; Kode</h1><p>Atur Member manual, durasi, dan kode akses premium.</p></div>
     <div class="card">
-      <label style="margin-bottom:10px">Tambah VIP manual</label>
+      <label style="margin-bottom:10px">Tambah Member manual</label>
       <div class="row three">
         <div><label for="uid">Roblox User ID</label><input id="uid" inputmode="numeric" placeholder="Contoh: 123456789"></div>
         <div><label for="note">Catatan (opsional)</label><input id="note" maxlength="80" placeholder="Nama / keterangan"></div>
@@ -232,14 +260,14 @@ body{padding:0}
       </div>
       <div class="row two" style="margin-top:12px">
         <div><label for="tier">Paket</label>
-          <select id="tier"><option value="vip">VIP</option><option value="plus">VIP Plus</option></select>
+          <select id="tier"><option value="vip">Member</option><option value="plus">Member Plus</option></select>
         </div>
       </div>
       <div style="margin-top:14px"><button class="btn primary" id="addBtn" type="button">Tambah</button></div>
       <div class="msg" id="addMsg" role="status"></div>
     </div>
     <div class="card">
-      <label style="margin-bottom:10px">Ubah durasi VIP</label>
+      <label style="margin-bottom:10px">Ubah durasi Member</label>
       <div class="row three">
         <div><label for="dUid">Roblox User ID</label><input id="dUid" inputmode="numeric" placeholder="Contoh: 123456789"></div>
         <div><label for="dAmt">Jumlah</label><input id="dAmt" type="number" inputmode="numeric" min="1" value="1"></div>
@@ -248,7 +276,7 @@ body{padding:0}
       </div>
       <div class="row two" style="margin-top:12px">
         <div><label for="dTier">Paket yang diubah</label>
-          <select id="dTier"><option value="vip">VIP</option><option value="plus">VIP Plus</option></select>
+          <select id="dTier"><option value="vip">Member</option><option value="plus">Member Plus</option></select>
         </div>
       </div>
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
@@ -256,7 +284,7 @@ body{padding:0}
         <button class="btn danger" id="dSub" type="button">− Kurangi durasi</button>
       </div>
       <div class="msg" id="dMsg" role="status"></div>
-      <p class="note" style="margin-top:10px">Tambah: memperpanjang dari sisa masa aktif (atau dari sekarang kalau sudah habis / belum VIP). Kurangi: kalau hasilnya lewat dari sekarang, VIP langsung berakhir. VIP permanen tidak bisa dikurangi, hapus saja lewat daftar VIP.</p>
+      <p class="note" style="margin-top:10px">Tambah: memperpanjang dari sisa masa aktif (atau dari sekarang kalau sudah habis / belum Member). Kurangi: kalau hasilnya lewat dari sekarang, Member langsung berakhir. Member permanen tidak bisa dikurangi, hapus saja lewat daftar Member.</p>
     </div>
     <div class="card span">
       <label style="margin-bottom:10px">Kode akses premium</label>
@@ -267,7 +295,7 @@ body{padding:0}
       </div>
       <div class="row two" style="margin-top:12px">
         <div><label for="codeTier">Paket kode</label>
-          <select id="codeTier"><option value="vip">VIP</option><option value="plus">VIP Plus</option></select>
+          <select id="codeTier"><option value="vip">Member</option><option value="plus">Member Plus</option></select>
         </div>
       </div>
       <div class="row three" style="margin-top:12px">
@@ -284,11 +312,11 @@ body{padding:0}
       <div style="margin-top:14px"><button class="btn primary" id="codeBtn" type="button">Buat kode</button></div>
       <div class="msg" id="codeMsg" role="status"></div>
       <div id="codeList" style="margin-top:8px"></div>
-      <p class="note" style="margin-top:10px">Tiap akun Google hanya bisa memakai satu kode satu kali. Setelah kuota pemakai habis, kode otomatis tidak bisa dipakai lagi. Kode VIP menambah masa VIP, kode VIP Plus menambah masa VIP Plus, ke Roblox User ID pemakai. Satuan durasi: menit, jam, atau hari.</p>
+      <p class="note" style="margin-top:10px">Tiap akun Google hanya bisa memakai satu kode satu kali. Setelah kuota pemakai habis, kode otomatis tidak bisa dipakai lagi. Kode Member menambah masa Member, kode Member Plus menambah masa Member Plus, ke Roblox User ID pemakai. Satuan durasi: menit, jam, atau hari.</p>
     </div>
     <div class="card span">
       <div class="toolbar">
-        <label for="search" style="margin:0">Daftar VIP</label>
+        <label for="search" style="margin:0">Daftar Member</label>
         <input id="search" placeholder="Cari ID / catatan">
       </div>
       <div id="list"></div>
@@ -328,11 +356,11 @@ body{padding:0}
         </div>
       </div>
       <div class="row two" style="margin-top:12px">
-        <div><label for="promoBonus">Bonus hari VIP untuk pembeli (hari)</label><input id="promoBonus" type="number" inputmode="numeric" min="0" max="30" step="1" value="2"></div>
+        <div><label for="promoBonus">Bonus hari Member untuk pembeli (hari)</label><input id="promoBonus" type="number" inputmode="numeric" min="0" max="30" step="1" value="2"></div>
       </div>
       <div style="margin-top:14px"><button class="btn primary" id="promoSave" type="button">Simpan komisi</button></div>
       <div class="msg" id="promoMsg" role="status"></div>
-      <p class="note" style="margin-top:10px">Komisi dihitung dari harga pesanan saat kamu menekan Aktifkan di tab Ringkasan, jadi komisi lama tidak berubah kalau persentase diganti. Pembeli yang memakai kode promotor valid otomatis dapat tambahan hari VIP (bonus) saat kamu menekan Aktifkan; isi 0 untuk mematikan bonus. Program nonaktif: pesanan baru tidak menghasilkan komisi dan tidak ada bonus dan pendaftaran promotor baru ditutup.</p>
+      <p class="note" style="margin-top:10px">Komisi dihitung dari harga pesanan saat kamu menekan Aktifkan di tab Ringkasan, jadi komisi lama tidak berubah kalau persentase diganti. Pembeli yang memakai kode promotor valid otomatis dapat tambahan hari Member (bonus) saat kamu menekan Aktifkan; isi 0 untuk mematikan bonus. Program nonaktif: pesanan baru tidak menghasilkan komisi dan tidak ada bonus dan pendaftaran promotor baru ditutup.</p>
     </div>
 
     <div class="card">
@@ -366,11 +394,11 @@ body{padding:0}
   <section class="view" data-view="pay">
     <div class="view-head"><h1>Harga &amp; QRIS</h1><p>Harga paket dan foto QRIS untuk pembeli.</p></div>
     <div class="card span">
-      <label style="margin-bottom:10px">Harga VIP &amp; QRIS <span class="badge off" id="payBadge">Bawaan</span></label>
+      <label style="margin-bottom:10px">Harga &amp; QRIS <span class="badge off" id="payBadge">Bawaan</span></label>
       <div id="payFields"></div>
       <div style="margin-top:14px"><button class="btn primary" id="paySave" type="button">Simpan harga &amp; QRIS</button></div>
       <div class="msg" id="payMsg" role="status"></div>
-      <p class="note" style="margin-top:10px">Hanya ada satu foto QRIS yang dipakai semua paket (VIP dan VIP Plus, 15 dan 30 hari); nominal tiap paket diatur lewat harga di atas. Perubahan langsung berlaku untuk pembeli berikutnya. Pesanan yang sudah dibuat tetap memakai nominal lamanya. Foto otomatis dikecilkan supaya ringan; pakai foto QRIS yang jelas dan tidak terpotong.</p>
+      <p class="note" style="margin-top:10px">Hanya ada satu foto QRIS yang dipakai semua paket (Member dan Member Plus, 15 dan 30 hari); nominal tiap paket diatur lewat harga di atas. Perubahan langsung berlaku untuk pembeli berikutnya. Pesanan yang sudah dibuat tetap memakai nominal lamanya. Foto otomatis dikecilkan supaya ringan; pakai foto QRIS yang jelas dan tidak terpotong.</p>
     </div>
   </section>
   <section class="view" data-view="site">
@@ -402,6 +430,116 @@ body{padding:0}
       </div>
       <div class="msg" id="infoMsg" role="status"></div>
       <p class="note" style="margin-top:10px">Informasi tampil di halaman Home semua pengguna (paling lambat sekitar 30 detik setelah dikirim). Selama ada informasi, jadwal sholat disembunyikan; setelah dihapus, jadwal sholat tampil lagi.</p>
+    </div>
+  </section>
+  <section class="view" data-view="bot">
+    <div class="view-head"><h1>Bot Telegram</h1><p>Pengguna kirim audio atau gambar ke bot, hasilnya jadi Asset ID Roblox. Bot berjalan di browser ini selama panel terbuka.</p></div>
+
+    <div class="card">
+      <div class="toolbar" style="margin-bottom:6px">
+        <label style="margin:0">Status bot <span class="badge off" id="btBadge">Mati</span></label>
+      </div>
+      <dl class="bt-kv">
+        <dt>Akun bot</dt><dd id="btMe">Belum terhubung</dd>
+        <dt>Berjalan</dt><dd id="btUp">-</dd>
+        <dt>Antrean</dt><dd id="btQueue">0 jalan, 0 antre</dd>
+      </dl>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="btToggle" type="button">Mulai bot</button>
+      </div>
+      <div class="msg" id="btMsg" role="status"></div>
+      <p class="note" style="margin-top:10px">Bot memakai long polling dari tab ini, jadi tab harus tetap terbuka dan owner tetap login. Tidak ada server atau VPS. Jangan buka panel owner di dua tab sekaligus untuk bot yang sama.</p>
+    </div>
+
+    <div class="card">
+      <label style="margin-bottom:10px">Ringkasan</label>
+      <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="stat"><b id="btStUsers">0</b><span>Pengguna login</span></div>
+        <div class="stat"><b id="btStToday">0</b><span>Upload hari ini</span></div>
+        <div class="stat"><b id="btStMusic">0</b><span>Total musik</span></div>
+        <div class="stat"><b id="btStMesh">0</b><span>Total mesh</span></div>
+      </div>
+    </div>
+
+    <div class="card span">
+      <div class="bt-sec">Token bot</div>
+      <label for="btToken">Token dari BotFather</label>
+      <div class="bt-keyrow">
+        <input id="btToken" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AAH...">
+        <button class="btn small" id="btTokenShow" type="button">Tampilkan</button>
+      </div>
+      <div style="margin-top:12px"><button class="btn primary" id="btTokenSave" type="button">Simpan dan cek token</button></div>
+      <div class="msg" id="btTokMsg" role="status"></div>
+      <p class="bt-hint">Buat bot lewat @BotFather di Telegram, ketik /newbot, lalu salin tokennya ke sini. Token hanya disimpan di browser ini.</p>
+    </div>
+
+    <div class="card span">
+      <div class="bt-sec">Sinkron Firebase</div>
+      <label class="sw"><input type="checkbox" id="btCloud"><span class="trk"></span><span class="tx">Simpan token, pengaturan, dan limit pengguna ke Firebase<small>Otomatis terisi saat login owner di perangkat lain. API key Roblox pengguna tidak ikut disimpan di Firebase; pengguna perlu /roblox lagi kalau bot dijalankan di perangkat baru. Jalankan bot di satu perangkat saja.</small></span></label>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn small" id="btCloudPull" type="button">Muat dari Firebase</button><button class="btn small" id="btCloudPush" type="button">Kirim ke Firebase</button></div>
+      <div class="msg" id="btCloudMsg" role="status"></div>
+    </div>
+
+    <div class="card span">
+      <div class="bt-sec">Akses dan limit pengguna</div>
+      <label class="sw"><input type="checkbox" id="btOpen"><span class="trk"></span><span class="tx">Bot terbuka untuk umum<small>Siapa pun bisa memakai tanpa login panel, selama sudah mengirim /roblox dan masih punya limit.</small></span></label>
+      <div class="bt-grid" style="margin-top:12px">
+        <div><label for="btMusic">Limit musik per hari</label><input id="btMusic" type="number" inputmode="numeric" min="0"><div class="bt-hint">0 = fitur musik dimatikan.</div></div>
+        <div><label for="btMeshLim">Limit mesh per hari</label><input id="btMeshLim" type="number" inputmode="numeric" min="0"><div class="bt-hint">0 = fitur mesh dimatikan.</div></div>
+        <div><label for="btTotal">Batas total semua pengguna per hari</label><input id="btTotal" type="number" inputmode="numeric" min="1"></div>
+        <div><label for="btCool">Jeda antar upload (detik)</label><input id="btCool" type="number" inputmode="numeric" min="0"></div>
+        <div><label for="btMaxMb">Ukuran file maksimal (MB)</label><input id="btMaxMb" type="number" inputmode="numeric" min="1" max="20"><div class="bt-hint">Maksimal 20 MB (batas Telegram dan Roblox).</div></div>
+        <div><label for="btOwnerIds">ID Telegram tanpa limit</label><input id="btOwnerIds" inputmode="numeric" autocomplete="off" placeholder="Pisahkan dengan koma"><div class="bt-hint">Isi ID Telegram kamu sendiri. Cek lewat /userid di bot ini.</div></div>
+        <div class="full"><label for="btWelcome">Pesan tambahan di /start (opsional)</label><input id="btWelcome" maxlength="300" placeholder="Contoh: Hubungi @admin kalau ada kendala"></div>
+      </div>
+      <div class="bt-sec">Hasil mesh</div>
+      <div class="bt-grid">
+        <div><label for="btSize">Ukuran maksimum (studs)</label><input id="btSize" type="number" step="0.5" min="2" max="12"></div>
+        <div><label for="btDepth">Ketebalan (studs)</label><input id="btDepth" type="number" step="0.1" min="0.2" max="3.5"></div>
+        <div><label for="btSmooth">Kehalusan kontur</label><input id="btSmooth" type="number" step="0.1" min="0.3" max="2.4"></div>
+        <div><label for="btTarget">Target segitiga</label>
+          <select id="btTarget"><option value="5000">Ringan, 5.000</option><option value="10000">Seimbang, 10.000</option><option value="20000">Detail, 20.000</option></select></div>
+        <div><label for="btTol">Toleransi latar</label><input id="btTol" type="number" min="12" max="110"></div>
+        <div style="align-self:end"><label class="sw" style="padding:0"><input type="checkbox" id="btRemoveBg"><span class="trk"></span><span class="tx">Hapus latar polos</span></label></div>
+      </div>
+      <div class="bt-sec">Operasional</div>
+      <label class="sw"><input type="checkbox" id="btAuto"><span class="trk"></span><span class="tx">Mulai otomatis saat panel dibuka<small>Bot langsung jalan setelah owner login.</small></span></label>
+      <label class="sw"><input type="checkbox" id="btAwake"><span class="trk"></span><span class="tx">Tahan layar tetap menyala<small>Mencegah HP atau laptop tidur selagi bot aktif (jika browser mendukung).</small></span></label>
+      <div style="margin-top:14px"><button class="btn primary" id="btCfgSave" type="button">Simpan pengaturan</button></div>
+      <div class="msg" id="btCfgMsg" role="status"></div>
+    </div>
+
+    <div class="card span">
+      <div class="bt-sec">Tambah limit pengguna</div>
+      <p class="note" style="margin-top:0">Masukkan ID Telegram pengguna (dia bisa mengirim /userid ke bot untuk melihatnya). Tambahan ini berlaku tiap hari di atas limit umum, dan bisa diberikan sebelum pengguna pernah memakai bot.</p>
+      <div class="bt-grid" style="margin-top:12px">
+        <div><label for="btLimId">ID Telegram pengguna</label><input id="btLimId" inputmode="numeric" autocomplete="off" placeholder="Contoh: 123456789"></div>
+        <div><label for="btLimMusic">Tambah limit musik per hari</label><input id="btLimMusic" type="number" inputmode="numeric" min="0" placeholder="0"></div>
+        <div><label for="btLimMesh">Tambah limit mesh per hari</label><input id="btLimMesh" type="number" inputmode="numeric" min="0" placeholder="0"></div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="btLimAdd" type="button">Tambah limit</button><button class="btn small" id="btLimDel" type="button">Hapus bonus ID ini</button></div>
+      <div class="msg" id="btLimMsg" role="status"></div>
+    </div>
+
+    <div class="card span">
+      <div class="toolbar">
+        <label for="btUserSearch" style="margin:0">Pengguna bot</label>
+        <input id="btUserSearch" placeholder="Cari nama, ID, Roblox">
+      </div>
+      <div class="scrollbox bt-list" id="btUsers"></div>
+      <div class="msg" id="btUserMsg" role="status"></div>
+      <p class="note" style="margin-top:10px">API key pengguna tersimpan di browser ini dan tidak ditampilkan. Pengguna bisa menghapusnya sendiri lewat /logout.</p>
+    </div>
+
+    <div class="card span">
+      <div class="toolbar"><label style="margin:0">Log aktivitas</label><button class="btn small" id="btLogClear" type="button">Bersihkan</button></div>
+      <div class="scrollbox bt-list" id="btLog"></div>
+    </div>
+
+    <div class="card span">
+      <label style="margin-bottom:8px">Data bot</label>
+      <p class="note">Token, pengguna, API key, hitungan limit, dan log hanya ada di localStorage browser ini. Kalau data browser dihapus atau pindah perangkat, semuanya mulai dari nol.</p>
+      <div style="margin-top:12px"><button class="btn danger" id="btWipe" type="button">Hapus semua data bot</button></div>
     </div>
   </section>
   <section class="view" data-view="system">
@@ -439,7 +577,7 @@ app.post("/api/vip/activate", requireAuth, requireOwner, async (req, res) =&gt; 
       <p class="note" style="margin-top:10px">Password tersimpan di Firebase Authentication untuk akun yang sedang login, jadi berlaku di semua perangkat.</p>
     </div>
   </section>
-      <p class="note" style="margin-top:20px">Data tersimpan di Firebase Realtime Database, jadi VIP berlaku di semua perangkat dan pesanan dari pengguna muncul otomatis di sini. Pembayaran QRIS statis tidak terverifikasi otomatis: cek dulu mutasi di aplikasi merchant sebelum menekan Aktifkan.</p>
+      <p class="note" style="margin-top:20px">Data tersimpan di Firebase Realtime Database, jadi Member berlaku di semua perangkat dan pesanan dari pengguna muncul otomatis di sini. Pembayaran QRIS statis tidak terverifikasi otomatis: cek dulu mutasi di aplikasi merchant sebelum menekan Aktifkan.</p>
     </main>
   </div>
 
@@ -487,6 +625,7 @@ const EWALLET_LABEL = { dana: "DANA", gopay: "GoPay", ovo: "OVO", shopeepay: "Sh
 if (configured) {
   const app = initializeApp(cfg);
   auth = getAuth(app);
+  window.BXBOT_AUTH = { getToken: async () => (auth.currentUser ? auth.currentUser.getIdToken() : null) };   // dipakai owner-bot.js
   try{ forceLongPolling(); }catch(e){}
   db = getDatabase(app);
 }
@@ -501,7 +640,7 @@ function renderOrders(){
   if(!pending.length){$("orders").innerHTML='<div class="empty">Belum ada pesanan yang menunggu.</div>';return}
   $("orders").innerHTML = pending.map(o=>
     '<div class="item"><div><div class="id">#'+esc(o.userId)+' · '+esc(rupiah(o.amount))+'</div>'+
-    '<div class="meta">'+esc(o.code)+' · '+(o.tier==="credit"?esc(Number(o.credits||o.days))+' Credit':esc(o.tier==="plus"?"VIP Plus":"VIP")+' '+esc(o.days)+' hari'+(promoBonusDays(o)?' (+'+esc(promoBonusDays(o))+' hari bonus)':''))+(o.promo?' · kode '+esc(o.promo):'')+' · '+esc(fmtTime(o.paidAt||o.createdAt))+(o.googleEmail?' · '+esc(o.googleEmail):'')+'</div></div>'+
+    '<div class="meta">'+esc(o.code)+' · '+(o.tier==="credit"?esc(Number(o.credits||o.days))+' Credit':esc(o.tier==="plus"?"Member Plus":"Member")+' '+esc(o.days)+' hari'+(promoBonusDays(o)?' (+'+esc(promoBonusDays(o))+' hari bonus)':''))+(o.promo?' · kode '+esc(o.promo):'')+' · '+esc(fmtTime(o.paidAt||o.createdAt))+(o.googleEmail?' · '+esc(o.googleEmail):'')+'</div></div>'+
     '<div class="actions"><button class="btn small primary" type="button" data-approve="'+esc(o.code)+'">Aktifkan</button>'+
     '<button class="btn danger" type="button" data-reject="'+esc(o.code)+'">Tolak</button></div></div>').join("");
 }
@@ -510,7 +649,7 @@ function renderVip(){
   const all = Object.entries(vipMap).map(([id,v])=>Object.assign({id},v)).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0));
   $("statActive").textContent = all.filter(isActive).length;
   const shown = all.filter(v=>!q||v.id.indexOf(q)>-1||(v.note||"").toLowerCase().indexOf(q)>-1);
-  if(!shown.length){$("list").innerHTML='<div class="empty">'+(all.length?"Tidak ada yang cocok.":"Belum ada VIP.")+"</div>";return}
+  if(!shown.length){$("list").innerHTML='<div class="empty">'+(all.length?"Tidak ada yang cocok.":"Belum ada Member.")+"</div>";return}
   $("list").innerHTML = shown.map(v=>{
     let st;
     if(!v.expiresAt) st='<span class="badge ok">Permanen</span>';
@@ -560,7 +699,7 @@ function renderCodes(){
     const who = users.length?" · "+users.slice(0,REDEEMERS_SHOWN).join(", ")+(users.length>REDEEMERS_SHOWN?" +"+(users.length-REDEEMERS_SHOWN):""):"";
     return '<div class="item"><div><div class="id mono">'+esc(c.code)+
       '<span class="badge '+(full?'off':'ok')+'">'+esc(c.uses)+'/'+esc(c.maxUses)+' dipakai</span>'+
-      '<span class="badge">'+esc(c.tier==="plus"?"VIP Plus":"VIP")+' · '+esc(hoursLabel(c.hours))+'</span></div>'+
+      '<span class="badge">'+esc(c.tier==="plus"?"Member Plus":"Member")+' · '+esc(hoursLabel(c.hours))+'</span></div>'+
       '<div class="meta">Dibuat '+esc(fmtTime(c.createdAt))+esc(who)+'</div></div>'+
       '<div class="actions"><button class="btn small" type="button" data-copy="'+esc(c.code)+'">Salin</button>'+
       '<button class="btn danger" type="button" data-delcode="'+esc(c.code)+'">Hapus</button></div></div>';
@@ -574,7 +713,7 @@ function vipEntry(id, days, note, tier){
   const entry = { addedAt: cur.addedAt||now, note: note!=null&&note!==""?note:(cur.note||"") };
   if(tier==="plus"){
     entry.plusUntil = (days===0||cur.plusUntil===0) ? 0 : Math.max(now,cur.plusUntil||0)+span;
-    // VIP Plus ikut VIP: masa VIP minimal sama dengan masa Plus
+    // Member Plus ikut Member: masa Member minimal sama dengan masa Plus
     entry.expiresAt = (entry.plusUntil===0||vipPerm) ? 0 : Math.max(cur.expiresAt||0,entry.plusUntil);
   }else{
     entry.expiresAt = (days===0||vipPerm) ? 0 : Math.max(now,cur.expiresAt||0)+span;
@@ -615,7 +754,7 @@ async function approve(code){
   if(comm) updates["commissions/"+comm.uid+"/"+code] = comm.rec;
   try{
     await update(ref(db),updates);
-    say($("orderMsg"),"Roblox #"+o.userId+" sekarang "+(tier==="plus"?"VIP Plus":"VIP")+" "+o.days+" hari"+(bonus?" + bonus "+bonus+" hari (kode promotor "+o.promo+")":"")+"."+(comm?" Komisi "+rupiah(comm.rec.amount)+" untuk promotor "+comm.rec.promo+".":""),"ok");
+    say($("orderMsg"),"Roblox #"+o.userId+" sekarang "+(tier==="plus"?"Member Plus":"Member")+" "+o.days+" hari"+(bonus?" + bonus "+bonus+" hari (kode promotor "+o.promo+")":"")+"."+(comm?" Komisi "+rupiah(comm.rec.amount)+" untuk promotor "+comm.rec.promo+".":""),"ok");
   }catch(e){ fail($("orderMsg"),e); }
 }
 async function reject(code){
@@ -631,12 +770,12 @@ async function add(){
   try{
     await update(ref(db,"vip"),{[id]:vipEntry(id,days,$("note").value.trim().slice(0,80),tier)});
     $("uid").value="";$("note").value="";
-    say($("addMsg"),"Roblox #"+id+" sekarang "+(tier==="plus"?"VIP Plus":"VIP")+(days?" "+days+" hari.":" permanen."),"ok");
+    say($("addMsg"),"Roblox #"+id+" sekarang "+(tier==="plus"?"Member Plus":"Member")+(days?" "+days+" hari.":" permanen."),"ok");
   }catch(e){ fail($("addMsg"),e); }
 }
 async function removeVip(id){
-  if(!confirm("Hapus VIP Roblox #"+id+"?"))return;
-  try{ await remove(ref(db,"vip/"+id)); say($("addMsg"),"VIP Roblox #"+id+" dihapus.","ok"); }
+  if(!confirm("Hapus Member Roblox #"+id+"?"))return;
+  try{ await remove(ref(db,"vip/"+id)); say($("addMsg"),"Member Roblox #"+id+" dihapus.","ok"); }
   catch(e){ fail($("addMsg"),e); }
 }
 
@@ -651,7 +790,7 @@ function commissionFor(order, tier){
   if(!(amount > 0)) return null;
   return { uid: found[0], rec: { promo: order.promo, amount, orderAmount: Number(order.amount), rate, tier, days: Number(order.days), status: "unpaid", at: Date.now() } };
 }
-// Bonus hari VIP untuk pembeli yang memakai kode promotor valid (bukan kode milik sendiri, program aktif).
+// Bonus hari Member untuk pembeli yang memakai kode promotor valid (bukan kode milik sendiri, program aktif).
 function promoBonusDays(order){
   if(!order || !order.promo || promoCfg.enabled === false) return 0;
   const found = Object.entries(promoMap).find(([uid,p]) => p && p.code === order.promo);
@@ -745,7 +884,7 @@ function renderPromoAdmin(){
   $("commCount").textContent = rows.length;
   $("commList").innerHTML = rows.length ? rows.slice(0,100).map(c =>
     '<div class="item"><div><div class="id">'+esc(rupiah(c.amount))+'<span class="badge '+(c.status==="paid"?"ok":"off")+'">'+(c.status==="paid"?"Dibayar":"Belum dibayar")+'</span></div>'+
-    '<div class="meta">Promotor '+esc(c.promo)+' · '+esc(c.tier==="plus"?"VIP Plus":"VIP")+' '+esc(c.days||"")+' hari · '+esc(rupiah(c.orderAmount))+' × '+esc(c.rate)+'% · '+esc(c.ord)+' · '+esc(fmtTime(c.at||0))+'</div></div>'+
+    '<div class="meta">Promotor '+esc(c.promo)+' · '+esc(c.tier==="plus"?"Member Plus":"Member")+' '+esc(c.days||"")+' hari · '+esc(rupiah(c.orderAmount))+' × '+esc(c.rate)+'% · '+esc(c.ord)+' · '+esc(fmtTime(c.at||0))+'</div></div>'+
     '<div class="actions"><button class="btn danger" type="button" data-cuid="'+esc(c.uid)+'" data-cord="'+esc(c.ord)+'">Hapus</button></div></div>').join("")
     : '<div class="empty">Belum ada komisi. Komisi tercatat saat pesanan dengan kode promotor diaktifkan.</div>';
 }
@@ -831,7 +970,7 @@ async function removeCommission(uid, ord){
 }
 
 /* ── Navigasi tampilan ── */
-const VIEWS = ["overview","vip","users","promo","pay","site","system"];
+const VIEWS = ["overview","vip","users","promo","pay","site","bot","system"];
 function showView(v){
   if(VIEWS.indexOf(v) < 0) v = "overview";
   document.querySelectorAll(".view").forEach(el => el.classList.toggle("on", el.dataset.view === v));
@@ -897,13 +1036,13 @@ async function clearInfo(){
   finally{ btn.disabled = false; }
 }
 
-/* ── Harga VIP & QRIS (3 paket harga, 1 foto QRIS untuk semua paket) ── */
+/* ── Harga Member & QRIS (3 paket harga, 1 foto QRIS untuk semua paket) ── */
 let payState = null;      // isi node config/payment (null = bawaan)
 const PAY_PLANS = [
-  {p:"vip15",  name:"VIP 15 hari",      def:25000},
-  {p:"vip30",  name:"VIP 30 hari",      def:45000},
-  {p:"plus15", name:"VIP Plus 15 hari", def:35000},
-  {p:"plus30", name:"VIP Plus 30 hari", def:65000}
+  {p:"vip15",  name:"Member 15 hari",      def:25000},
+  {p:"vip30",  name:"Member 30 hari",      def:45000},
+  {p:"plus15", name:"Member Plus 15 hari", def:35000},
+  {p:"plus30", name:"Member Plus 30 hari", def:65000}
 ];
 let qrisDraft = undefined; // undefined = tidak diubah, null = pakai qris.jpg bawaan, string = data URL baru
 function curQris(s){ return s.qris || s.qris30 || s.qris7 || s.qris15 || null; }
@@ -1021,7 +1160,7 @@ async function createCode(){
   try{
     await set(ref(db,"codes/"+code),{ code, hours, tier, maxUses, uses: 0, createdAt: Date.now() });
     $("codeText").value = "";
-    say($("codeMsg"),"Kode "+code+" dibuat ("+(tier==="plus"?"VIP Plus":"VIP")+"): "+hoursLabel(hours)+", maks. "+maxUses+" pemakai.","ok");
+    say($("codeMsg"),"Kode "+code+" dibuat ("+(tier==="plus"?"Member Plus":"Member")+"): "+hoursLabel(hours)+", maks. "+maxUses+" pemakai.","ok");
   }catch(e){ fail($("codeMsg"),e); }
   finally{ $("codeBtn").disabled = false; }
 }
@@ -1030,7 +1169,7 @@ async function copyText(text, el, okText){
   catch(e){ say(el,"Gagal menyalin otomatis. Blok dan salin manual.","err"); }
 }
 async function removeCode(code){
-  if(!confirm("Hapus kode "+code+"? Riwayat pemakainya ikut dihapus, VIP yang sudah diberikan tidak dicabut."))return;
+  if(!confirm("Hapus kode "+code+"? Riwayat pemakainya ikut dihapus, Member yang sudah diberikan tidak dicabut."))return;
   try{ await update(ref(db),{["codes/"+code]:null,["redeems/"+code]:null}); say($("codeMsg"),"Kode "+code+" dihapus.","ok"); }
   catch(e){ fail($("codeMsg"),e); }
 }
@@ -1058,6 +1197,7 @@ function listen(){
 }
 function showLogin(){
   stopListening();
+  window.dispatchEvent(new Event("bxbot:logout"));
   $("panelView").classList.add("hide");$("logoutBtn").classList.add("hide");$("loginView").classList.remove("hide");
 }
 let entering=false;
@@ -1088,6 +1228,7 @@ async function enter(user){
     $("loginView").classList.add("hide");$("panelView").classList.remove("hide");$("logoutBtn").classList.remove("hide");
     showView(location.hash.slice(1));
     listen();
+    window.dispatchEvent(new Event("bxbot:login"));
   }finally{ entering=false; }
 }
 async function login(){
@@ -1127,7 +1268,7 @@ async function resetPw(){
 }
 
 
-/* ── Ubah durasi VIP ── */
+/* ── Ubah durasi Member ── */
 async function changeDuration(sign){
   const id = $("dUid").value.trim();
   const amt = Number($("dAmt").value), unit = Number($("dUnit").value), tier = $("dTier").value==="plus"?"plus":"vip";
@@ -1141,33 +1282,33 @@ async function changeDuration(sign){
   let msg;
   if(tier==="plus"){
     if(sign>0){
-      if(plusNow===0){bad("Roblox #"+id+" sudah VIP Plus permanen.");return}
+      if(plusNow===0){bad("Roblox #"+id+" sudah Member Plus permanen.");return}
       const next = Math.max(now,plusNow||0)+delta;
       rec.plusUntil = next;
       rec.expiresAt = (cur&&!cur.expiresAt) ? 0 : Math.max((cur&&cur.expiresAt)||0,next);
-      msg = "+"+label+" VIP Plus untuk Roblox #"+id+". Sekarang sampai "+fmtTime(next)+".";
+      msg = "+"+label+" Member Plus untuk Roblox #"+id+". Sekarang sampai "+fmtTime(next)+".";
     }else{
-      if(plusNow===null){bad("Roblox #"+id+" belum VIP Plus.");return}
-      if(plusNow===0){bad("VIP Plus permanen tidak bisa dikurangi. Hapus dari daftar VIP.");return}
+      if(plusNow===null){bad("Roblox #"+id+" belum Member Plus.");return}
+      if(plusNow===0){bad("Member Plus permanen tidak bisa dikurangi. Hapus dari daftar Member.");return}
       const next = plusNow-delta, ended = next<=now;
       if(!ended) rec.plusUntil = next;
       rec.expiresAt = (cur&&cur.expiresAt)||0;
-      msg = "−"+label+" VIP Plus untuk Roblox #"+id+". "+(ended?"VIP Plus langsung berakhir (VIP biasa tidak berubah).":"Sekarang sampai "+fmtTime(next)+".");
+      msg = "−"+label+" Member Plus untuk Roblox #"+id+". "+(ended?"Member Plus langsung berakhir (Member biasa tidak berubah).":"Sekarang sampai "+fmtTime(next)+".");
     }
   }else{
     if(sign>0){
-      if(cur && !cur.expiresAt){bad("Roblox #"+id+" sudah VIP permanen.");return}
+      if(cur && !cur.expiresAt){bad("Roblox #"+id+" sudah Member permanen.");return}
       const next = Math.max(now,(cur&&cur.expiresAt)||0)+delta;
       rec.expiresAt = next;
       if(plusNow!==null) rec.plusUntil = plusNow;
-      msg = "+"+label+" VIP untuk Roblox #"+id+". Sekarang sampai "+fmtTime(next)+".";
+      msg = "+"+label+" Member untuk Roblox #"+id+". Sekarang sampai "+fmtTime(next)+".";
     }else{
-      if(!cur){bad("Roblox #"+id+" belum VIP.");return}
-      if(!cur.expiresAt){bad("VIP permanen tidak bisa dikurangi. Hapus dari daftar VIP.");return}
+      if(!cur){bad("Roblox #"+id+" belum Member.");return}
+      if(!cur.expiresAt){bad("Member permanen tidak bisa dikurangi. Hapus dari daftar Member.");return}
       const next = cur.expiresAt-delta, ended = next<=now;
       rec.expiresAt = ended?now:next;
-      if(plusNow!==null) rec.plusUntil = plusNow===0 ? rec.expiresAt : Math.min(plusNow,rec.expiresAt);   // Plus tidak boleh melewati VIP
-      msg = "−"+label+" VIP untuk Roblox #"+id+". "+(ended?"VIP langsung berakhir.":"Sekarang sampai "+fmtTime(next)+".");
+      if(plusNow!==null) rec.plusUntil = plusNow===0 ? rec.expiresAt : Math.min(plusNow,rec.expiresAt);   // Plus tidak boleh melewati Member
+      msg = "−"+label+" Member untuk Roblox #"+id+". "+(ended?"Member langsung berakhir.":"Sekarang sampai "+fmtTime(next)+".");
     }
   }
   try{
@@ -1201,7 +1342,7 @@ function renderUsers(){
   $("users").innerHTML = shown.map(u=>{
     const banned = !!banMap[u.uid];
     const vip = u.robloxId && vipMap[u.robloxId] && isActive(vipMap[u.robloxId]);
-    const badges = (banned?'<span class="badge off">Di-ban</span>':'')+(vip?'<span class="badge ok">VIP</span>':'');
+    const badges = (banned?'<span class="badge off">Di-ban</span>':'')+(vip?'<span class="badge ok">Member</span>':'');
     return '<div class="item"><div><div class="id">'+esc(u.name||u.email||u.uid)+badges+'</div>'+
       '<div class="meta">'+esc(u.email||"—")+(u.robloxId?' · Roblox #'+esc(u.robloxId):'')+(u.lastSeen?' · '+esc(fmtTime(u.lastSeen)):'')+
       (banned&&banMap[u.uid].reason?' · Alasan: '+esc(banMap[u.uid].reason):'')+'</div></div>'+
@@ -1293,6 +1434,7 @@ if(configured){
   onAuthStateChanged(auth,user=>{ if(user)enter(user); else showLogin(); });
 }
 </script>
+<script type="module" src="owner-bot.js"></script>
 <script>
 // Simulasi serangan database. Murni tampilan: tidak ada fetch/XHR/WebSocket di sini.
 (function(){

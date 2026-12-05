@@ -25,3 +25,17 @@ Atau CLI: `npx wrangler pages deploy . --project-name baxdev`
 ## Update: SkyBox 360 + login Roblox pakai username
 - SkyBox 360 aktif lagi (menu, drawer, popup). Biaya 1 credit per sesi. Upscale dan publish 6 sisi dicek server lewat credit.
 - Pengaturan → Roblox: kolom boleh diisi **Username** atau **User ID**. Username diubah jadi User ID lewat `/api/roblox-resolve` saat tombol Simpan ditekan.
+
+## Update: Bot Telegram (menu /owner > Bot Telegram)
+1. Buat bot lewat @BotFather (/newbot), salin token. Buka /owner, menu **Bot Telegram**, tempel token, **Simpan dan cek token**, lalu **Mulai bot**.
+2. Atur limit musik/mesh per hari, jeda, ukuran file, dan ID Telegram kamu (tanpa limit) di kartu pengaturan.
+3. Pengguna: `/roblox ID_atau_username API_KEY` dulu, lalu kirim audio (musik) atau gambar (jadi mesh, diunggah sebagai Model GLB). Pesan /roblox otomatis dihapus dari chat.
+- Semua jalan di browser owner (long polling Telegram + localStorage). Bot hanya hidup selama tab /owner terbuka dan owner login. Satu tab saja.
+- Upload tetap lewat `/api/roblox-upload` situs ini (Roblox menolak panggilan langsung dari browser). Fungsi itu dipatch: request dengan header `X-BX-Bot` + token owner melewati gerbang credit. **Deploy ulang seluruh folder** (termasuk `_worker.js`) agar patch aktif.
+- Token bot, API key pengguna, dan limit hanya tersimpan di localStorage browser owner.
+
+## Update: Sinkron Firebase untuk bot Telegram
+- Publish ulang `database.rules.json` di Firebase (Realtime Database > Rules). Rules baru menambah node `botstate` yang hanya bisa dibaca dan ditulis akun owner.
+- Di /owner > Bot Telegram ada kartu **Sinkron Firebase**: token bot, pengaturan, limit, bonus limit, dan data pengguna disimpan ke `botstate` dan dimuat otomatis saat owner login di perangkat lain.
+- API key Roblox pengguna tidak disimpan di Firebase. Di perangkat baru pengguna perlu mengirim `/roblox` lagi.
+- Jalankan bot di satu perangkat saja. Tombol "Muat dari Firebase" dan "Kirim ke Firebase" untuk sinkron manual.

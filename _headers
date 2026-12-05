@@ -25,3 +25,7 @@
 /manifest.webmanifest
   Content-Type: application/manifest+json
   Cache-Control: no-cache
+
+/owner-bot.js
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

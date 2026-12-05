@@ -4086,7 +4086,7 @@
             }
         </style>
         <style id="account-themes">
-            /* Varian akun: VIP = silver chrome, Developer = putih dingin. Semua tetap hitam-putih-silver. */
+            /* Varian akun: Member = silver chrome, Developer = putih dingin. Semua tetap hitam-putih-silver. */
             body.premium-user:not(.developer-mode) {
                 --glass-border: rgba(255,255,255,.24);
                 --glass-strong: rgba(255,255,255,.15);
@@ -4428,7 +4428,7 @@
             /* ═══ CLEAN UI — tanpa border kotak, lebih rapi, animasi halus ═══ */
             :root { --ease: cubic-bezier(.22,.8,.26,1); --surf: rgba(255,255,255,.045); --surf-hi: rgba(255,255,255,.075); }
 
-            /* 1. Hapus kotak/ring di sekitar hero (dari style VIP) */
+            /* 1. Hapus kotak/ring di sekitar hero (dari style Member) */
             .studio-hero, .premium-user .studio-hero, .hero-copy {
                 border: 0 !important; outline: 0 !important; box-shadow: none !important; background: none !important;
                 -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -4862,7 +4862,7 @@ html[data-theme="green"] #mt-overlay .mt-ico { background:rgba(197,197,197,.14);
 html[data-theme="green"] .theme-opt.active { border-color:rgba(255,255,255,.24); background:rgba(197,197,197,.14); box-shadow:0 0 0 1px #d4d4d4 inset; }
 </style>
 <style id="vip-gold">
-/* ═══ VIP: avatar emas + UI tema warna bebas ═══ */
+/* ═══ Member: avatar emas + UI tema warna bebas ═══ */
 @property --gold-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes gold-spin { to { --gold-a: 360deg; } }
 body.premium-user :is(.su-avatar, #dd-avatar, #acct-avatar-big) {
@@ -5580,8 +5580,8 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                         <div class="bn-card bn-stat"><span class="bn-lbl">Total audio</span><b id="stat-total">0</b></div>
                         <div class="bn-card bn-stat"><span class="bn-lbl">Published</span><b id="stat-uploads">0</b></div>
 
-                        <button type="button" class="bn-card bn-tool" onclick="navigate('mesh')"><span class="bn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span><span class="bn-tool-n">Image to Mesh</span><span class="bn-tool-s">Foto jadi mesh 3D</span><span class="bn-tag">VIP Plus</span></button>
-                        <button type="button" class="bn-card bn-tool" onclick="navigate('obfus')"><span class="bn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span class="bn-tool-n">Obfus</span><span class="bn-tool-s">Samarkan kode Lua</span><span class="bn-tag">VIP Plus</span></button>
+                        <button type="button" class="bn-card bn-tool" onclick="navigate('mesh')"><span class="bn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span><span class="bn-tool-n">Image to Mesh</span><span class="bn-tool-s">Foto jadi mesh 3D</span></button>
+                        <button type="button" class="bn-card bn-tool" onclick="navigate('obfus')"><span class="bn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span class="bn-tool-n">Obfus</span><span class="bn-tool-s">Samarkan kode Lua</span></button>
 
                         <section class="bn-card bn-act" aria-label="Aktivitas">
                             <div class="bn-act-h"><b>Aktivitas terbaru</b><button type="button" class="bn-more" onclick="navigate('library')">Library<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
@@ -5815,15 +5815,15 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     </button>
                 </div>
             </div>
-            <!-- IMAGE TO MESH (VIP Plus) -->
+            <!-- IMAGE TO MESH (Member Plus) -->
             <div class="page page-tool" id="page-mesh">
                 <div class="tool-host" id="tool-host-mesh"></div>
             </div>
-            <!-- SKYBOX 360 (VIP Plus) -->
+            <!-- SKYBOX 360 (Member Plus) -->
             <div class="page page-tool" id="page-skybox">
                 <div class="tool-host" id="tool-host-skybox"></div>
             </div>
-            <!-- OBFUS (VIP Plus) -->
+            <!-- OBFUS (Member Plus) -->
             <div class="page page-tool" id="page-obfus">
                 <div class="tool-host" id="tool-host-obfus"></div>
             </div>
@@ -5831,7 +5831,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
             <!-- SHOP -->
             <div class="page" id="page-shop">
                 <h1 class="page-title">Shop</h1>
-                <div class="page-sub">Beli akses VIP atau VIP Plus +. Bayar lewat QRIS, aktif setelah pembayaran dicek admin.</div>
+                <div class="page-sub">Top up credit. Bayar lewat QRIS, credit masuk setelah pembayaran dicek admin.</div>
                 <div class="shop" id="shop-root" aria-live="polite"></div>
             </div>
             <div class="page" id="page-promo">
@@ -6158,7 +6158,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                             </div>
                             <div class="card" id="avb-card">
                                 <div class="setting-name">Border avatar otomatis</div>
-                                <div class="setting-desc">Tema border avatar terkunci otomatis mengikuti role akun kamu (VIP: Gold, VIP Plus: Gold Animasi, Owner: Full Rainbow).</div>
+                                <div class="setting-desc">Tema border avatar terkunci otomatis mengikuti role akun kamu (Owner: Full Rainbow).</div>
                             </div>
                             <div class="card">
                                 <div class="setting-row">
@@ -6186,16 +6186,16 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                         <div class="settings-section" id="settings-developer">
                             <h2 class="settings-heading">Developer</h2>
                             <div class="card">
-                                <div class="section-title" style="margin-bottom:8px">Admin Panel — VIP</div>
-                                <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:16px">Panel lokal khusus perangkat ini (password tersimpan di browser). Tambahkan Roblox User ID ke daftar VIP untuk memberi upload tanpa batas.</div>
+                                <div class="section-title" style="margin-bottom:8px">Admin Panel — Member</div>
+                                <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:16px">Panel lokal khusus perangkat ini (password tersimpan di browser). Tambahkan Roblox User ID ke daftar Member untuk memberi upload tanpa batas.</div>
                                 <div class="developer-form">
-                                    <div class="field-label">Tambah VIP</div>
+                                    <div class="field-label">Tambah Member</div>
                                     <input type="text" id="developer-target-user" placeholder="Roblox User ID">
-                                    <button class="btn btn-primary" onclick="addVip()" style="margin-top:8px">Tambah ke VIP</button>
+                                    <button class="btn btn-primary" onclick="addVip()" style="margin-top:8px">Tambah ke Member</button>
                                     <div class="developer-action" id="developer-action-status"></div>
                                 </div>
                                 <div class="card-sm" style="margin-top:16px">
-                                    <div class="field-label" style="margin-bottom:10px">Daftar VIP</div>
+                                    <div class="field-label" style="margin-bottom:10px">Daftar Member</div>
                                     <div id="vip-list"></div>
                                 </div>
                                 <button class="btn btn-danger" onclick="developerLogout()" style="margin-top:16px">Keluar dari Admin Panel</button>
@@ -6249,24 +6249,24 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
             <div class="subscription-card">
                 <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
                     <div>
-                        <div class="plan-kicker premium-kicker">BAXDEV VIP</div>
+                        <div class="plan-kicker premium-kicker">BAXDEV Member</div>
                         <h2>Pilih paket</h2>
                     </div>
                     <button class="btn btn-outline" type="button" onclick="closeSubscriptionModal()">Tutup</button>
                 </div>
-                <p>VIP memberikan publish tanpa batas, batch sampai 5 file, menu Spoof (Animasi) &amp; RBXM to ID (Model), tema silver chrome, dan border emas pada profil. VIP Plus + menambah batch sampai 10 file, akses tool Image to Mesh, SkyBox 360, Obfus, dan border emas animasi.</p>
+                <p>Member memberikan publish tanpa batas, batch sampai 5 file, menu Spoof (Animasi) &amp; RBXM to ID (Model), tema silver chrome, dan border emas pada profil. Member Plus menambah batch sampai 10 file, akses tool Image to Mesh, SkyBox 360, Obfus, dan border emas animasi.</p>
                 <div class="subscription-benefits">
                     <span>Gratis: Upload Audio &amp; Upload Decal</span>
-                    <span>VIP: Publish tanpa batas</span>
-                    <span>VIP: 5 file / link YouTube &amp; TikTok per batch</span>
-                    <span>VIP: Menu Spoof (Upload Animasi)</span>
-                    <span>VIP: Menu RBXM to ID (Upload Model .rbxm)</span>
-                    <span>VIP: Tema silver chrome &amp; Border Emas</span>
-                    <span>VIP Plus +: 10 file / link per batch</span>
-                    <span>VIP Plus +: Image to Mesh</span>
-                    <span>VIP Plus +: SkyBox 360</span>
-                    <span>VIP Plus +: Obfus</span>
-                    <span>VIP Plus +: Border Emas Animasi</span>
+                    <span>Member: Publish tanpa batas</span>
+                    <span>Member: 5 file / link YouTube &amp; TikTok per batch</span>
+                    <span>Member: Menu Spoof (Upload Animasi)</span>
+                    <span>Member: Menu RBXM to ID (Upload Model .rbxm)</span>
+                    <span>Member: Tema silver chrome &amp; Border Emas</span>
+                    <span>Member Plus: 10 file / link per batch</span>
+                    <span>Member Plus: Image to Mesh</span>
+                    <span>Member Plus: SkyBox 360</span>
+                    <span>Member Plus: Obfus</span>
+                    <span>Member Plus: Border Emas Animasi</span>
                 </div>
                 <div id="payment-body"></div>
             </div>
@@ -6276,20 +6276,20 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 <div class="plus-gate-lock" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
                 </div>
-                <div class="plan-kicker premium-kicker">VIP PLUS +</div>
-                <h2 id="plus-gate-title">Fitur khusus VIP Plus +</h2>
-                <p><b id="plus-gate-tool">Fitur ini</b> hanya bisa dipakai oleh akun VIP Plus +. Beli VIP Plus + untuk membukanya.</p>
+                <div class="plan-kicker premium-kicker">MEMBER PLUS</div>
+                <h2 id="plus-gate-title">Fitur khusus Member Plus</h2>
+                <p><b id="plus-gate-tool">Fitur ini</b> hanya bisa dipakai oleh akun Member Plus. Beli Member Plus untuk membukanya.</p>
                 <div class="subscription-benefits">
                     <span>Image to Mesh</span>
                     <span>SkyBox 360</span>
                     <span>Obfus</span>
-                    <span>Semua fitur VIP (Spoof &amp; RBXM to ID)</span>
+                    <span>Semua fitur Member (Spoof &amp; RBXM to ID)</span>
                     <span>Publish tanpa batas, 10 file/link per batch</span>
-                    <span>Border avatar lingkaran emas animasi khusus VIP Plus +</span>
+                    <span>Border avatar lingkaran emas animasi khusus Member Plus</span>
                 </div>
                 <div class="plus-gate-prices" id="plus-gate-price"></div>
                 <div class="pay-actions">
-                    <button type="button" class="btn btn-primary" onclick="openPlusPlan()">Beli VIP Plus +</button>
+                    <button type="button" class="btn btn-primary" onclick="openPlusPlan()">Beli Member Plus</button>
                     <button type="button" class="btn btn-outline" onclick="closePlusGate()">Nanti saja</button>
                 </div>
             </div>
@@ -6299,9 +6299,9 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 <div class="plus-gate-lock" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
                 </div>
-                <div class="plan-kicker premium-kicker">VIP</div>
-                <h2 id="vip-gate-title">Menu khusus VIP</h2>
-                <p><b id="vip-gate-tool">Spoof</b> hanya bisa dipakai oleh akun VIP. Beli VIP untuk membukanya.</p>
+                <div class="plan-kicker premium-kicker">Member</div>
+                <h2 id="vip-gate-title">Menu khusus Member</h2>
+                <p><b id="vip-gate-tool">Spoof</b> hanya bisa dipakai oleh akun Member. Beli Member untuk membukanya.</p>
                 <div class="subscription-benefits">
                     <span>Menu Spoof (Upload Animasi)</span>
                     <span>Menu RBXM to ID (Upload Model .rbxm)</span>
@@ -6310,7 +6310,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 </div>
                 <div class="plus-gate-prices" id="vip-gate-price"></div>
                 <div class="pay-actions">
-                    <button type="button" class="btn btn-primary" onclick="openVipPlan()">Beli VIP</button>
+                    <button type="button" class="btn btn-primary" onclick="openVipPlan()">Beli Member</button>
                     <button type="button" class="btn btn-outline" onclick="closeVipGate()">Nanti saja</button>
                 </div>
             </div>
@@ -6318,7 +6318,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
         <div id="developer-gate">
             <div class="developer-card">
                 <h2>Admin Panel</h2>
-                <p>Masukkan password admin untuk mengelola VIP. Panel ini hanya berlaku di perangkat/browser ini &mdash; pertama kali dipakai, password yang kamu ketik akan disimpan sebagai password admin lokal.</p>
+                <p>Masukkan password admin untuk mengelola Member. Panel ini hanya berlaku di perangkat/browser ini &mdash; pertama kali dipakai, password yang kamu ketik akan disimpan sebagai password admin lokal.</p>
                 <div class="field-group">
                     <div class="field-label">Password Admin</div>
                     <input type="password" id="developer-password" autocomplete="current-password" placeholder="Password admin">
@@ -6348,10 +6348,10 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
         <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
         <script>
             // ── STATE ─────────────────────────────────────────────
-            // MODE TES: true = semua fitur VIP/VIP Plus terbuka (hanya di tampilan/browser ini). Ubah ke false sebelum rilis.
+            // MODE TES: true = semua fitur Member/Member Plus terbuka (hanya di tampilan/browser ini). Ubah ke false sebelum rilis.
             const TEST_UNLOCK = false;
             const FREE_UPLOAD_LIMIT = 5; // publish per hari untuk akun free; reset tengah malam waktu perangkat
-            const VIP_UPLOAD_LIMIT = Infinity; // tanpa limit 100 audio untuk VIP / VIP Plus
+            const VIP_UPLOAD_LIMIT = Infinity; // tanpa limit 100 audio untuk Member / Member Plus
             const VIP_PERIOD_MS = 21600000; // 6 jam
             const S = {
                 library: JSON.parse(localStorage.getItem('baxdev_lib') || '[]'),
@@ -6585,7 +6585,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     return false;
                 return isOwnerRank() || (S.remoteVip === true && (!S.vipExpiresAt || S.vipExpiresAt > Date.now())) || getVipList().some(v => String(v.id) === uid && (!v.expiresAt || v.expiresAt > Date.now()));
             }
-            // VIP Plus: S.plusUntil = null (tidak ada) | 0 (permanen) | timestamp. Selalu ikut VIP aktif.
+            // Member Plus: S.plusUntil = null (tidak ada) | 0 (permanen) | timestamp. Selalu ikut Member aktif.
             function isVipPlus() {
                 if (TEST_UNLOCK) return true;
                 if (isOwnerRank())
@@ -6698,7 +6698,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 }
             }
             // ── PROGRAM AFFILIATE ──
-            // Affiliate mendaftar (WhatsApp + e-wallet penarikan) dan mendapat kode. Pembeli memasukkan kode itu saat beli VIP.
+            // Affiliate mendaftar (WhatsApp + e-wallet penarikan) dan mendapat kode. Pembeli memasukkan kode itu saat beli Member.
             // Komisi dicatat owner saat pesanan diaktifkan (/owner), jadi nominalnya tidak bisa diubah dari browser.
             const PROMO = { cfg: { rate: 20, enabled: true, bonusDays: 2 }, me: null, earnings: {}, loading: false, loaded: false, saving: false, error: '', wasLoggedIn: false, payouts: {}, wds: {}, qris: null, qrisDraft: undefined, wd: { amount: 0, step: 'pick', busy: false } };
             const PROMO_WD_HOLD_MS = 24 * 60 * 60 * 1000;   // penarikan yang belum di-ACC owner dalam 24 jam: saldo otomatis kembali
@@ -6726,9 +6726,9 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 } catch (e) {}
             })();
             const promoRate = () => Math.min(100, Math.max(0, Number(PROMO.cfg.rate) || 0));
-            // Bonus hari VIP untuk pembeli yang memakai kode affiliate (ditambahkan owner saat pesanan diaktifkan).
+            // Bonus hari bonus untuk pembeli yang memakai kode affiliate (ditambahkan owner saat pesanan diaktifkan).
             const promoBonusDays = () => PROMO.cfg.enabled === false ? 0 : Math.max(0, Math.floor(Number(PROMO.cfg.bonusDays) || 0));
-            const promoOkMsg = code => `Kode ${code} dipakai.` + (promoBonusDays() ? ` Kamu dapat bonus +${promoBonusDays()} hari VIP.` : '');
+            const promoOkMsg = code => `Kode ${code} dipakai.` + (promoBonusDays() ? ` Kamu dapat bonus +${promoBonusDays()} hari bonus.` : '');
             const promoCommission = (amount, rate) => Math.floor(Number(amount) * Number(rate) / 100);
             const promoLoggedIn = () => !!(window.BX && window.BX.user);
             function promoSay(el, text, kind) {
@@ -6767,7 +6767,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 document.getElementById('promo-terms').innerHTML = [
                     `Komisi sebesar ${rate}% per penjualan.`,
                     'Komisi diberikan setelah pembayaran berhasil.',
-                    ...(promoBonusDays() ? [`Pembeli yang memakai kode atau link affiliate dapat bonus +${promoBonusDays()} hari VIP.`] : []),
+                    ...(promoBonusDays() ? [`Pembeli yang memakai kode atau link affiliate dapat bonus +${promoBonusDays()} hari bonus.`] : []),
                     'Tidak ada batas jumlah penjualan. Semakin banyak menjual, semakin besar penghasilan.',
                     'Penarikan hanya ke e-wallet (DANA, GoPay, OVO, ShopeePay, LinkAja).',
                     'Kode milik sendiri tidak bisa dipakai untuk membeli.'
@@ -6779,7 +6779,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     'Login dengan <b>Google</b> (tombol Login Google di sebelah, atau ikon orang di pojok kanan atas). <b>Tidak perlu</b> login Roblox atau isi API Key.',
                     'Isi <b>nomor WhatsApp</b> dan pilih <b>metode penarikan</b>: e-wallet (DANA, GoPay, OVO, ShopeePay, LinkAja) atau cukup <b>upload foto QRIS</b> tanpa isi nama dan nomor, lalu tekan <b>Daftar jadi affiliate</b>.',
                     'Kode 6 karakter dan link <b>/?ref=KODE</b> kamu langsung aktif. Bagikan ke calon pembeli.',
-                    `Pembeli membuka link itu atau mengetik kodenya di menu <b>Buy VIP</b>${promoBonusDays() ? `, dan dapat <b>bonus +${promoBonusDays()} hari VIP</b>` : ''}.`,
+                    `Pembeli membuka link itu atau mengetik kodenya di menu <b>Top Up Credit</b>${promoBonusDays() ? `, dan dapat <b>bonus +${promoBonusDays()} hari bonus</b>` : ''}.`,
                     `Setelah pembayaran dikonfirmasi owner, komisi <b>${rate}%</b> masuk ke <b>saldo komisi</b> kamu.`,
                     'Mau tarik saldo? Pilih nominal, tekan <b>Tarik</b>, lalu <b>Kirim penarikan</b>. Saldo langsung berstatus <b>Proses</b>; kalau 24 jam belum di-ACC owner, saldo kembali otomatis.'
                 ].map(t => `<li>${t}</li>`).join('');
@@ -7308,7 +7308,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 }
             });
 
-            // Kode affiliate di menu Buy VIP (opsional). Hanya kode yang terdaftar dan bukan milik sendiri yang ikut ke pesanan.
+            // Kode affiliate di menu Shop (opsional). Hanya kode yang terdaftar dan bukan milik sendiri yang ikut ke pesanan.
             async function promoVerify(raw) {
                 const code = String(raw || '').trim().toUpperCase();
                 if (!PROMO_CODE_RE.test(code))
@@ -7334,7 +7334,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 return `<div class="promo-apply">
                     <label class="field-label" for="promo-ref">Kode affiliate <span style="font-weight:400">(opsional)</span></label>
                     <div class="promo-apply-row"><input id="promo-ref" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: AB12CD" value="${escapeHtml(promoRef.code)}"><button type="button" class="btn btn-outline" id="promo-ref-btn" onclick="applyPromoRef()">Pakai</button></div>
-                    ${promoBonusDays() ? `<div class="promo-bonus">Pakai kode affiliate, dapat <strong>bonus +${promoBonusDays()} hari VIP</strong>.</div>` : ''}
+                    ${promoBonusDays() ? `<div class="promo-bonus">Pakai kode affiliate, dapat <strong>bonus +${promoBonusDays()} hari bonus</strong>.</div>` : ''}
                     <div class="promo-msg" id="promo-ref-msg" role="status"></div>
                 </div>`;
             }
@@ -7367,7 +7367,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 btn.disabled = false;
                 promoSay(document.getElementById('promo-ref-msg'), r.msg, r.ok ? 'ok' : 'err');
             }
-            // Kode dari link (?ref=) otomatis dicek begitu menu Buy VIP dibuka.
+            // Kode dari link (?ref=) otomatis dicek begitu menu Shop dibuka.
             function promoRefInit() {
                 if (promoRef.code && promoRef.state === 'idle')
                     applyPromoRef();
@@ -7443,7 +7443,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
             function quotaUserKey() {
                 return String((S.roblox && S.roblox.userId) || '_none_');
             }
-            // Kuota VIP/VIP Plus disimpan per user Roblox: { [userId]: { period, count } }, jendela tetap 6 jam.
+            // Kuota Member/Member Plus disimpan per user Roblox: { [userId]: { period, count } }, jendela tetap 6 jam.
             function readVipQuotaStore() {
                 try {
                     const v = JSON.parse(localStorage.getItem('baxdev_vipquota') || '{}');
@@ -7452,7 +7452,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     return {};
                 }
             }
-            // Kuota sebenarnya ada di server (quota/<uid> untuk free, vipq/<uid> untuk VIP). Hitungan lokal cuma cadangan kalau server belum bisa dibaca.
+            // Kuota sebenarnya ada di server (quota/<uid> untuk free, vipq/<uid> untuk Member). Hitungan lokal cuma cadangan kalau server belum bisa dibaca.
             function wibDayIdx() {
                 return Math.floor((Date.now() + 25200000) / 86400000);
             }
@@ -7579,11 +7579,11 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
             });
             function navigate(page) {
                 // Fitur yang sudah dihapus (Decal, Spoof, RBXM to ID, SkyBox, Shop, Affiliate) dialihkan ke Upload.
-                if (['decal', 'animation', 'rbxm', 'shop', 'promo'].includes(page))
+                if (['decal', 'animation', 'rbxm', 'promo'].includes(page))
                     page = 'upload';
-                // Image to Mesh, SkyBox 360 & Obfus khusus VIP Plus +: tanpa itu, tampilkan popup beli, jangan pindah halaman.
+                // Image to Mesh, SkyBox 360 & Obfus khusus Member Plus: tanpa itu, tampilkan popup beli, jangan pindah halaman.
                 /* tool memakai credit: cek dilakukan di toolOpen() */
-                // Menu Spoof (animasi) & RBXM to ID (model) khusus VIP: akun free diarahkan ke popup beli VIP.
+                // Menu Spoof (animasi) & RBXM to ID (model) khusus Member: akun free diarahkan ke popup beli Member.
                 if ((page === 'animation' || page === 'rbxm') && !isVIP()) {
                     openVipGate(page);
                     return;
@@ -7874,10 +7874,10 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 if (tier === 'owner')
                     return { label: 'Owner', disabled: true };
                 if (tier === 'plus')
-                    return isPermanentPlus() ? { label: 'VIP Plus Permanen', disabled: true } : { label: 'Perpanjang VIP Plus', disabled: false };
+                    return isPermanentPlus() ? { label: 'Member Plus Permanen', disabled: true } : { label: 'Perpanjang Member Plus', disabled: false };
                 if (tier === 'vip')
                     return { label: 'Upgrade / Perpanjang', disabled: false };
-                return { label: 'Buy VIP', disabled: false };
+                return { label: 'Top Up Credit', disabled: false };
             }
             function updateAccountPlanUI() {
                 const account = S.account || {
@@ -7891,7 +7891,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 const premium = isPremium();
                 document.body.classList.toggle('premium-user', premium);
                 const tier = account.tier || 'free';
-                const title = { owner: 'Owner', plus: 'VIP Plus', vip: 'VIP Plan', free: 'Free Plan' }[tier];
+                const title = { owner: 'Owner', plus: 'Member Plus', vip: 'Member Plan', free: 'Free Plan' }[tier];
                 const untilMs = tier === 'plus' && S.plusUntil ? S.plusUntil : S.vipExpiresAt;
                 const vipUntil = premium && tier !== 'owner' && S.remoteVip === true && untilMs ? ` · sampai ${new Date(untilMs).toLocaleString('id-ID', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}` : '';
                 const usage = tier === 'owner' ? 'Owner · semua fitur tanpa batas' : premium ? `Tanpa batas publish audio${vipUntil}` : `${account.used || 0}/${account.limit || FREE_UPLOAD_LIMIT} publish per ${account.periodLabel || 'hari'}`;
@@ -7930,7 +7930,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 }
                 const ddPlan = document.getElementById('dd-plan');
                 if (ddPlan) {
-                    ddPlan.textContent = { owner: 'Owner', plus: 'VIP Plus +', vip: 'VIP', free: 'Free' }[tier];
+                    ddPlan.textContent = { owner: 'Owner', plus: 'Member Plus', vip: 'Member', free: 'Free' }[tier];
                     ddPlan.className = `profile-badge ${premium ? 'badge-pro badge-' + tier : 'badge-free'}`;
                 }
                 if (window.bxRoleSync)
@@ -8096,7 +8096,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 return String(value || '').split(/[\n,]+/).map(item => item.trim()).filter(Boolean);
             }
 
-            // Free: 1 audio/link per proses. VIP: sampai 5. VIP Plus (dan owner): sampai 10. Tanpa jeda.
+            // Free: 1 audio/link per proses. Member: sampai 5. Member Plus (dan owner): sampai 10. Tanpa jeda.
             const FREE_QUEUE_MAX = 1;
             const VIP_QUEUE_MAX = 5;
             const PLUS_QUEUE_MAX = 10;
@@ -8109,7 +8109,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 return isVipPlus() ? PLUS_QUEUE_MAX : VIP_QUEUE_MAX;
             }
             function queueTierLabel() {
-                return isFreeQueue() ? 'Free' : isVipPlus() ? 'VIP Plus' : 'VIP';
+                return isFreeQueue() ? 'Free' : isVipPlus() ? 'Member Plus' : 'Member';
             }
 
             async function convertLinks(sourceKey) {
@@ -10421,7 +10421,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     return;
                 const list = getVipList();
                 if (!list.length) {
-                    el.innerHTML = '<p style="font-size:12px;color:var(--text2)">Belum ada VIP.</p>';
+                    el.innerHTML = '<p style="font-size:12px;color:var(--text2)">Belum ada Member.</p>';
                     return;
                 }
                 el.innerHTML = list.map( (v, i) => `<div class="setting-row"><div class="setting-info"><div class="setting-name">Roblox #${escapeHtml(v.id)}</div><div class="setting-desc">${v.addedAt ? ('Ditambahkan ' + escapeHtml(v.addedAt)) : ''}</div></div><button type="button" class="btn btn-danger" data-i="${i}" style="padding:8px 14px;font-size:.78rem">Hapus</button></div>`).join('');
@@ -10432,7 +10432,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                         saveVipList(l);
                         renderVipList();
                         refreshAccountState();
-                        toast('VIP dihapus', 'info');
+                        toast('Member dihapus', 'info');
                     });
                 });
             }
@@ -10446,7 +10446,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 }
                 const list = getVipList();
                 if (list.some(v => String(v.id) === id)) {
-                    if (status) status.textContent = `User ID ${id} sudah VIP.`;
+                    if (status) status.textContent = `User ID ${id} sudah Member.`;
                     return
                 }
                 list.push({
@@ -10456,13 +10456,13 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 saveVipList(list);
                 input.value = '';
                 renderVipList();
-                if (status) status.textContent = `Roblox #${id} sekarang VIP.`;
-                toast('VIP ditambahkan', 'success');
+                if (status) status.textContent = `Roblox #${id} sekarang Member.`;
+                toast('Member ditambahkan', 'success');
                 if (S.roblox.userId === id)
                     refreshAccountState();
             }
 
-            // ── PEMBAYARAN VIP (QRIS statis, diaktifkan manual oleh admin) ──
+            // ── PEMBAYARAN Member (QRIS statis, diaktifkan manual oleh admin) ──
             // Harga bawaan; owner bisa mengubahnya di /owner (Firebase config/payment: vip15, vip30, plus15, plus30).
             const PAYMENT = {
                 plans: [
@@ -10482,7 +10482,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 return PAYMENT.qris || 'qris.jpg';
             }
 
-            // Harga VIP + foto QRIS diatur owner (Firebase config/payment). Gagal baca = pakai nilai bawaan.
+            // Harga Member + foto QRIS diatur owner (Firebase config/payment). Gagal baca = pakai nilai bawaan.
             async function loadPaymentConfig() {
                 const base = fbDbUrl();
                 if (!base) return false;
@@ -10555,7 +10555,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     status: 'unpaid',
                     createdAt: Date.now()
                 };
-                // Kode affiliate ikut ke pesanan hanya kalau sudah diperiksa valid di menu Buy VIP.
+                // Kode affiliate ikut ke pesanan hanya kalau sudah diperiksa valid di menu Shop.
                 if (promoRef.state === 'ok' && promoRef.code)
                     order.promo = promoRef.code;
                 list.push(order);
@@ -10564,20 +10564,20 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
             function formatRupiah(amount) {
                 return 'Rp' + Number(amount).toLocaleString('id-ID');
             }
-            const TIER_LABEL = { vip: 'VIP', plus: 'VIP Plus', credit: 'Credit' };
+            const TIER_LABEL = { vip: 'Member', plus: 'Member Plus', credit: 'Credit' };
             const orderTier = order => 'credit';
             function planLabel(order) {
-                return `${TIER_LABEL[orderTier(order)]} ${order.days} hari`;
+                return `${Number(order.credits || order.days)} Credit`;
             }
             function whatsappUrl(order) {
                 const text = ['Konfirmasi pembelian', `User ID: ${order.userId}`, `Kode pesanan: ${order.code}`, `Paket: ${planLabel(order)}`, `Nominal: ${formatRupiah(order.amount)}`].join('\n');
                 return `https://wa.me/${PAYMENT.adminWhatsapp}?text=${encodeURIComponent(text)}`;
             }
-            // Menu pilihan paket: tab VIP / VIP Plus, lalu pilihan durasi untuk tab yang aktif.
+            // Menu pilihan paket: tab Member / Member Plus, lalu pilihan durasi untuk tab yang aktif.
             let planTab = null;
             const PLAN_INFO = {
-                vip: { title: 'VIP', desc: 'Publish tanpa batas, batch 5 file/link, buka menu Spoof (Animasi) & RBXM to ID (Model), tema silver chrome, dan border avatar emas.' },
-                plus: { title: 'VIP Plus +', desc: 'Semua fitur VIP tanpa limit (batch 10 file/link, Spoof & RBXM to ID), plus tool Image to Mesh, SkyBox 360, Obfus, dan border avatar lingkaran emas animasi.' }
+                vip: { title: 'Member', desc: 'Publish tanpa batas, batch 5 file/link, buka menu Spoof (Animasi) & RBXM to ID (Model), tema silver chrome, dan border avatar emas.' },
+                plus: { title: 'Member Plus', desc: 'Semua fitur Member tanpa limit (batch 10 file/link, Spoof & RBXM to ID), plus tool Image to Mesh, SkyBox 360, Obfus, dan border avatar lingkaran emas animasi.' }
             };
             function planFromPrice(tier) {
                 const prices = PAYMENT.plans.filter(p => p.tier === tier).map(p => p.price);
@@ -10600,7 +10600,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 const info = PLAN_INFO[planTab];
                 const plans = PAYMENT.plans.filter(p => p.tier === planTab);
                 document.getElementById('payment-body').innerHTML = `
-                    ${until ? `<p>${tier === 'plus' ? 'VIP Plus' : 'VIP'} aktif sampai ${escapeHtml(until)}. Paket yang kamu beli ditambahkan setelah masa aktif paket yang sama, jadi boleh beli lebih dari sekali.</p>` : ''}
+                    ${until ? `<p>${tier === 'plus' ? 'Member Plus' : 'Member'} aktif sampai ${escapeHtml(until)}. Paket yang kamu beli ditambahkan setelah masa aktif paket yang sama, jadi boleh beli lebih dari sekali.</p>` : ''}
                     ${tabs.length > 1 ? `<div class="plan-tabs" role="tablist" aria-label="Jenis paket">
                         ${tabs.map(t => `<button type="button" role="tab" id="plan-tab-${t}" class="plan-tab plan-tab-${t}${t === planTab ? ' on' : ''}" aria-selected="${t === planTab}" data-tier="${t}"><span>${escapeHtml(PLAN_INFO[t].title)}</span><small>${escapeHtml(planFromPrice(t))}</small></button>`).join('')}
                     </div>` : ''}
@@ -10722,12 +10722,12 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     if (entry.uses >= entry.maxUses)
                         throw new Error('Kuota kode ini sudah habis.');
                     if (vip && !vip.expiresAt)
-                        throw new Error('Akun ini sudah VIP permanen, kode tidak perlu ditukar.');
+                        throw new Error('Akun ini sudah Member permanen, kode tidak perlu ditukar.');
                     const now = Date.now();
                     const isPlusCode = entry.tier === 'plus';
                     const durMs = Math.round(entry.hours * HOUR_MS);
                     const oldPlus = vip && typeof vip.plusUntil === 'number' ? vip.plusUntil : null;
-                    // Kode VIP Plus menambah plusUntil (VIP ikut naik); kode VIP menambah expiresAt dan membiarkan plusUntil.
+                    // Kode Member Plus menambah plusUntil (Member ikut naik); kode Member menambah expiresAt dan membiarkan plusUntil.
                     const plusStart = oldPlus && oldPlus > now ? oldPlus : now;
                     const plusUntil = isPlusCode ? plusStart + durMs : oldPlus;
                     const start = vip && vip.expiresAt > now ? vip.expiresAt : now;
@@ -10763,7 +10763,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     S.plusUntil = typeof plusUntil === 'number' ? plusUntil : null;
                     refreshAccountState();
                     input.value = '';
-                    setRedeemMsg(`Berhasil. ${isPlusCode ? 'VIP Plus' : 'VIP'} aktif sampai ${new Date(isPlusCode ? plusUntil : expiresAt).toLocaleString('id-ID', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}.`, 'success');
+                    setRedeemMsg(`Berhasil. ${isPlusCode ? 'Member Plus' : 'Member'} aktif sampai ${new Date(isPlusCode ? plusUntil : expiresAt).toLocaleString('id-ID', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}.`, 'success');
                     toast('Kode berhasil ditukar', 'success');
                 } catch (e) {
                     setRedeemMsg(e.message || 'Gagal menukar kode.', 'error');
@@ -10784,7 +10784,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     settingsTab('roblox');
                     return;
                 }
-                // VIP masih aktif = perpanjang: langsung tampilkan pilihan paket, bukan pesanan lama.
+                // Member masih aktif = perpanjang: langsung tampilkan pilihan paket, bukan pesanan lama.
                 const draw = () => {
                     const o = findActiveOrder(uid);
                     if (o && !(orderTier(o) === 'plus' ? isVipPlus() : isVIP())) renderPayment(o);
@@ -10851,7 +10851,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
             function closeSubscriptionModal() {
                 document.getElementById('subscription-overlay').classList.remove('visible')
             }
-            // Popup "Khusus VIP Plus +" untuk menu SkyBox 360 / Image to Mesh.
+            // Popup "Khusus Member Plus" untuk menu SkyBox 360 / Image to Mesh.
             function openPlusGate(page) {
                 const overlay = document.getElementById('plus-gate');
                 if (!overlay)
@@ -10873,7 +10873,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 planTab = 'plus';
                 openSubscriptionModal();
             }
-            // Popup "Khusus VIP" untuk menu Spoof & RBXM to ID.
+            // Popup "Khusus Member" untuk menu Spoof & RBXM to ID.
             function openVipGate(page) {
                 const overlay = document.getElementById('vip-gate');
                 if (!overlay)
@@ -10939,8 +10939,8 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 , 3000);
             }
 
-// ── TOOL VIP PLUS (Image to Mesh, SkyBox 360) ──
-            // HTML tool disajikan /api/tool setelah server memeriksa VIP Plus / Owner, lalu dijalankan di iframe sandbox
+// ── TOOL Member PLUS (Image to Mesh, SkyBox 360) ──
+            // HTML tool disajikan /api/tool setelah server memeriksa Member Plus / Owner, lalu dijalankan di iframe sandbox
             // tanpa allow-same-origin: tool tidak bisa membaca localStorage, token, atau API key halaman ini.
             const TOOLS = {
                 mesh: { title: 'Image to Mesh', desc: 'Ubah gambar jadi mesh 3D untuk Roblox Studio, lalu ekspor sebagai glTF atau OBJ.' },
@@ -10972,12 +10972,12 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     toolCard(name, 'LOGIN', `<div class="setting-desc">Login Google dulu untuk memakai tool ini.</div>
                         <button class="btn btn-primary" type="button" onclick="requireGoogle('memakai ${TOOLS[name].title}')">Login Google</button>`);
                 } else if (reason === 'roblox') {
-                    toolCard(name, 'ROBLOX', `<div class="setting-desc">Isi Roblox User ID di Pengaturan dulu supaya status VIP Plus-mu bisa dicek.</div>
+                    toolCard(name, 'ROBLOX', `<div class="setting-desc">Isi Roblox User ID di Pengaturan dulu supaya status Member Plus-mu bisa dicek.</div>
                         <button class="btn btn-primary" type="button" onclick="navigate('settings');settingsTab('roblox')">Buka Pengaturan</button>`);
                 } else {
                     const price = days => { const p = PAYMENT.plans.find(x => x.tier === 'plus' && x.days === days); return p ? formatRupiah(p.price) : ''; };
-                    toolCard(name, 'VIP PLUS +', `<div class="setting-desc">Tool ini khusus VIP Plus +. VIP Plus + juga membuka semua fitur tanpa limit. 15 hari ${price(15)}, 30 hari ${price(30)}.</div>
-                        <button class="btn btn-primary" type="button" onclick="openPlusPlan()">Beli VIP Plus +</button>`);
+                    toolCard(name, 'MEMBER PLUS', `<div class="setting-desc">Tool ini khusus Member Plus. Member Plus juga membuka semua fitur tanpa limit. 15 hari ${price(15)}, 30 hari ${price(30)}.</div>
+                        <button class="btn btn-primary" type="button" onclick="openPlusPlan()">Beli Member Plus</button>`);
                 }
             }
             async function toolLoad(name) {
@@ -11010,12 +11010,12 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 } catch (e) {
                     delete toolState[name];
                     if (e.code === 'vip_plus_required' && TEST_UNLOCK) {
-                        toolCard(name, 'MODE TES', `<div class="setting-desc">Mode tes aktif di halaman ini, tapi server (/api/tool) masih menolak karena akun Roblox ini belum tercatat VIP Plus di server. Beri akses lewat daftar VIP di Firebase/admin, atau tambahkan flag tes di /api/tool.</div>
+                        toolCard(name, 'MODE TES', `<div class="setting-desc">Mode tes aktif di halaman ini, tapi server (/api/tool) masih menolak karena akun Roblox ini belum tercatat Member Plus di server. Beri akses lewat daftar Member di Firebase/admin, atau tambahkan flag tes di /api/tool.</div>
                             <button class="btn btn-outline" type="button" onclick="toolOpen('${name}')">Coba lagi</button>`);
                         return;
                     }
                     if (e.code === 'vip_plus_required') {
-                        toolCard(name, 'SERVER', `<div class="setting-desc">Server (/api/tool) masih memeriksa VIP Plus, jadi tool ini belum bisa dibuka dengan credit. Admin perlu mengubah pemeriksaan di /api/tool menjadi saldo credit.</div>
+                        toolCard(name, 'SERVER', `<div class="setting-desc">Server (/api/tool) masih memeriksa Member Plus, jadi tool ini belum bisa dibuka dengan credit. Admin perlu mengubah pemeriksaan di /api/tool menjadi saldo credit.</div>
                             <button class="btn btn-outline" type="button" onclick="toolOpen('${name}')">Coba lagi</button>`);
                         return;
                     }
@@ -11040,7 +11040,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                         delete toolState[name];
                     }
                     toolLock(name, 'plus');
-                    // status VIP bisa baru berubah (aktivasi owner): cek ulang paling sering tiap 30 detik
+                    // status Member bisa baru berubah (aktivasi owner): cek ulang paling sering tiap 30 detik
                     if (Date.now() - toolVipRecheckAt > 30000) {
                         toolVipRecheckAt = Date.now();
                         checkRemoteVip();
@@ -11980,7 +11980,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
             setTimeout(checkPendingLibrary, 2500);
         </script>
         <script id="theme-switch">
-            // Tema warna: Hitam (bawaan), Biru, Hijau, dan Warna bebas (khusus VIP). Disimpan di browser.
+            // Tema warna: Hitam (bawaan), Biru, Hijau, dan Warna bebas. Disimpan di browser.
             const THEME_LABEL = {aurora: 'Aurora', senja: 'Senja', samudra: 'Samudra', mono: 'Hitam', blue: 'Biru', green: 'Hijau', custom: 'Warna bebas'};
             function getCustomColor() {
                 let c = null;
@@ -12022,7 +12022,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
             }
             function setTheme(name) {
                 if (name === 'custom' && !isVIP()) {
-                    toast('Warna bebas khusus pengguna VIP. Beli VIP dulu ya.', 'info');
+                    toast('Warna bebas belum tersedia untuk akunmu.', 'info');
                     return;
                 }
                 applyTheme(name, true);
@@ -12036,7 +12036,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 } catch (e) {}
                 applyTheme('custom', false);
             }
-            // Tema kustom hanya untuk VIP: kembali ke Hitam kalau VIP habis, aktif lagi kalau VIP kembali.
+            // Tema kustom hanya untuk Member: kembali ke Hitam kalau Member habis, aktif lagi kalau Member kembali.
             function enforceThemeAccess() {
                 let saved = 'mono';
                 try { saved = localStorage.getItem('baxdev_theme') || 'mono'; } catch (e) {}
@@ -12941,7 +12941,7 @@ html body .section-heading{margin:26px 4px 12px !important}
 <style id="bx-tools">
 /* Nav desktop punya 8 menu: di lebar 1100-1359 px ikon disembunyikan dan padding dipersempit supaya muat satu baris */
 @media (min-width:1100px) and (max-width:1359px){html body .nav-link svg{display:none}html body .nav-link{padding:8px 11px !important}}
-/* Tool VIP Plus: iframe sandbox memenuhi area halaman */
+/* Tool Member Plus: iframe sandbox memenuhi area halaman */
 html body .page.page-tool{max-width:960px;padding-top:16px;padding-bottom:16px}
 .tool-frame{display:block;width:100%;height:calc(100vh - var(--nav-h) - 32px);height:calc(100dvh - var(--nav-h) - 32px);min-height:560px;border:0;border-radius:var(--radius);background:transparent}
 .tool-frame.tool-frame-auto{min-height:0;height:720px}
@@ -12956,8 +12956,8 @@ body.tool-fs{overflow:hidden}
 @media (max-width:1099px){html body .page.page-tool{padding-left:10px;padding-right:10px}.tool-frame{border-radius:18px}}
 
 /* Border avatar terkunci otomatis per role:
-   VIP biasa = Gold statis.
-   VIP Plus = Gold animasi (gaya Owner versi Emas).
+   Member biasa = Gold statis.
+   Member Plus = Gold animasi (gaya Owner versi Emas).
    Owner = Full Rainbow animasi. */
 html body.premium-user:not(.plus-user):not(.owner-user){
   --avb-bg:linear-gradient(135deg,#fde68a,#ffd700 50%,#d97706);
@@ -12972,8 +12972,8 @@ html body.owner-user{
   --avb-shadow:0 0 0 3px rgba(255,255,255,.28),0 0 28px rgba(255,0,128,.68),0 0 52px rgba(0,255,255,.48);
   --avb-deco:linear-gradient(135deg,#ff0000,#ff7f00,#ffff00,#00ff00,#00ffff,#0066ff,#8b00ff,#ff00ff)}
 /* Bentuk bingkai per role:
-   VIP biasa = lingkaran emas statis + mahkota.
-   VIP Plus = lingkaran + cincin ganda emas animasi + bintang emas.
+   Member biasa = lingkaran emas statis + mahkota.
+   Member Plus = lingkaran + cincin ganda emas animasi + bintang emas.
    Owner = lingkaran + cincin ganda full rainbow animasi + bintang pelangi. */
 html body.plus-user.premium-user:not(.owner-user) :is(.su-avatar,#dd-avatar,#acct-avatar-big,#bx-welcome .bx-av,.dr-acct .bx-av){border-radius:50% !important;outline:2px solid rgba(251,191,36,.88);outline-offset:4px}
 html body.plus-user.premium-user:not(.owner-user) :is(.su-avatar,#dd-avatar,#acct-avatar-big,#bx-welcome .bx-av,.dr-acct .bx-av) img{border-radius:inherit !important}
@@ -13031,17 +13031,17 @@ html body.owner-user.premium-user :is(.su-avatar,#dd-avatar,#acct-avatar-big,#bx
       var qa=home.querySelector('.quick-actions');
       var tiles=[['music','Upload Audio','Convert & publish jadi asset Roblox (Free)',"navigate('upload')"],
         [null,'Upload Decal','Upload gambar jadi Decal & ID Roblox (Free)',"navigate('decal')",2],
-        [null,'Spoof','Upload animasi .rbxm jadi asset (VIP)',"navigate('animation')",3],
-        [null,'RBXM to ID','Ubah file model .rbxm jadi Asset ID (VIP)',"navigate('rbxm')",4],
-        [null,'Image to Mesh','Foto jadi mesh 3D (VIP Plus)',"navigate('mesh')",5],
+        [null,'Spoof','Upload animasi .rbxm jadi asset',"navigate('animation')",3],
+        [null,'RBXM to ID','Ubah file model .rbxm jadi Asset ID',"navigate('rbxm')",4],
+        [null,'Image to Mesh','Foto jadi mesh 3D',"navigate('mesh')",5],
         [null,'SkyBox 360','Panorama jadi 6 sisi (1 credit)',"navigate('skybox')",6],
-        [null,'Obfus','Samarkan kode Lua Roblox (VIP Plus)',"navigate('obfus')",7],
+        [null,'Obfus','Samarkan kode Lua Roblox',"navigate('obfus')",7],
         [null,'Library','Kelola audio tersimpan',"navigate('library')",8]];
       var tilesBottom=[
         ['star','Top Up','Beli credit untuk semua tools',"openSubscriptionModal()"],
         ['chat','Hubungi Owner','Tanya lewat WhatsApp',"var a=document.getElementById('home-contact-owner');if(a)a.click()"],
         ['info','Informasi','Saluran resmi & info update WhatsApp',"var a=document.getElementById('home-wa-channel');if(a)a.click()"],
-        ['promo','Program Affiliate','Dapat komisi dari tiap penjualan VIP',"navigate('promo')"]];
+        ['promo','Program Affiliate','Dapat komisi dari tiap penjualan',"navigate('promo')"]];
       function renderTile(x){
         return '<button type="button" class="bx-tile" onclick="'+x[3]+'"><span class="bx-ico">'+(x[0]?IC[x[0]]:svgOf(x[4]))+'</span><b>'+x[1]+'</b><small>'+x[2]+'</small></button>';
       }
@@ -13236,7 +13236,7 @@ html body #player-bar{background:var(--bx-glass-nav) !important;border:1px solid
 
 
 <style id="bx-v51-polish">
-/* ═══ BAXDEV v51 — rapi label tombol Library, selection terang, tanpa stroke, avatar VIP ═══ */
+/* ═══ BAXDEV v51 — rapi label tombol Library, selection terang, tanpa stroke, avatar Member ═══ */
 
 /* Library: tombol toolbar atas pakai teks */
 html body .lib-tools .btn{width:auto !important;height:auto !important;min-height:40px;padding:0 14px !important;gap:7px !important;border-radius:14px !important;font-size:12.5px;font-weight:600}
@@ -13263,7 +13263,7 @@ html body #recent-list::before,html body #recent-list::after{display:none !impor
 /* Logo kanan atas: tanpa stroke/bingkai, logo saja */
 #bx-logo{border:0 !important;background:transparent !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;outline:0 !important}
 
-/* Avatar Beranda (dan drawer) untuk VIP: border emas + mahkota */
+/* Avatar Beranda (dan drawer) untuk Member: border emas + mahkota */
 body.premium-user :is(#bx-welcome,.dr-acct) .bx-av{
   overflow:visible !important;border:2.5px solid transparent !important;
   background:linear-gradient(#0d0b06,#0d0b06) padding-box,linear-gradient(135deg,#fde68a,#ffd700 50%,#d97706) border-box !important;
@@ -13283,7 +13283,7 @@ html body #page-home .step-card,html body .step-card{flex:none !important;width:
 html body .step-card .step-num{grid-row:1 / span 2;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:rgba(var(--bx-t,255,255,255),.10);border:1px solid var(--m-line,rgba(255,255,255,.15));color:var(--text);letter-spacing:.04em}
 html body .step-card .step-title{margin:2px 0 4px}
 
-/* Border avatar custom khusus pengguna ber-role (VIP / VIP Plus / Owner), tanpa pojok kanan atas */
+/* Border avatar custom khusus pengguna ber-role (Member / Member Plus / Owner), tanpa pojok kanan atas */
 html:not([data-avb="none"]) body:is(.premium-user,.plus-user,.owner-user) :is(.su-avatar,#dd-avatar,#acct-avatar-big,#bx-welcome .bx-av,.dr-acct .bx-av),.avb-prev{
   overflow:visible !important;border:var(--avb-w,3px) solid transparent !important;
   background:linear-gradient(#0d0b06,#0d0b06) padding-box,var(--avb-bg) border-box !important;
@@ -13517,7 +13517,7 @@ html body #bx-qa .bx-qa-grid .bx-tile{height:100% !important}
 </style>
 
 <style id="bx-v55-vip">
-/* ═══ BAXDEV v55 — Avatar VIP bulat; mahkota & bintang ikut warna border (--avb-deco) ═══ */
+/* ═══ BAXDEV v55 — Avatar Member bulat; mahkota & bintang ikut warna border (--avb-deco) ═══ */
 @keyframes avb-twinkle{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
 :is(body.premium-user :is(.su-avatar,#dd-avatar,#acct-avatar-big,#bx-welcome .bx-av,.dr-acct .bx-av),.avb-prev){border-radius:50% !important;position:relative}
 :is(body.premium-user :is(.su-avatar,#dd-avatar,#acct-avatar-big,#bx-welcome .bx-av,.dr-acct .bx-av),.avb-prev)::after{content:'';position:absolute;left:50%;top:calc(var(--avb-w) * -1);width:46%;aspect-ratio:1;z-index:3;pointer-events:none;
@@ -13533,7 +13533,7 @@ body.premium-user #bx-welcome .bx-av{margin-top:14px}
 </style>
 
 <style id="bx-v69-plus">
-/* ═══ BAXDEV v69 — Border VIP Plus Gold animasi, Owner Full Rainbow animasi ═══ */
+/* ═══ BAXDEV v69 — Border Member Plus Gold animasi, Owner Full Rainbow animasi ═══ */
 @property --plus-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes plus-spin { to { --plus-a: 360deg; } }
 html body.plus-user.premium-user:not(.owner-user) {
@@ -13559,7 +13559,7 @@ html body.owner-user.premium-user :is(.su-avatar,#dd-avatar,#acct-avatar-big,#bx
 @media (prefers-reduced-motion: reduce) {
   html :is(body.plus-user.premium-user, body.owner-user.premium-user) :is(.su-avatar,#dd-avatar,#acct-avatar-big,#bx-welcome .bx-av,.dr-acct .bx-av) { animation: none !important; }
 }
-/* Tab pilihan paket (VIP / VIP Plus) */
+/* Tab pilihan paket (Member / Member Plus) */
 .plan-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 16px; border-radius: 16px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(var(--bx-t,255,255,255),.14); }
 .plan-tab { min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--text2, rgba(255,255,255,.7)); font: inherit; font-weight: 650; cursor: pointer; transition: background .2s, color .2s; }
 .plan-tab:hover { color: var(--text, #fff); }
@@ -14083,13 +14083,13 @@ html[data-style="clay"] .progress-fill,html[data-style="clay"] .um-progress span
 </style>
 
 <style id="bx-v72">
-/* ═══ BAXDEV v72 — gembok menu VIP Plus +, popup beli, tombol paket (teks role di samping nama dihapus) ═══ */
+/* ═══ BAXDEV v72 — gembok menu Member Plus, popup beli, tombol paket (teks role di samping nama dihapus) ═══ */
 .name-role{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .role-tag,[data-role]{display:none !important}
 html body #bx-welcome .bx-name,.dr-meta b{display:flex;align-items:center;gap:8px;min-width:0}
 .bx-name .nm,.dr-meta b .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Gembok di menu yang butuh VIP Plus + */
+/* Gembok di menu yang butuh Member Plus */
 .bx-locked{position:relative}
 .bx-lock{position:absolute;top:4px;right:4px;z-index:2;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.3);color:#fff;pointer-events:none}
 .bx-lock svg{width:10px;height:10px;display:block}
@@ -14100,7 +14100,7 @@ html body #bx-welcome .bx-name,.dr-meta b{display:flex;align-items:center;gap:8p
 .dk-item .bx-lock{top:1px;right:1px;width:14px;height:14px}
 .dk-item .bx-lock svg{width:8px;height:8px}
 
-/* Popup beli VIP Plus + */
+/* Popup beli Member Plus */
 .plus-gate-card{text-align:left}
 .plus-gate-card p{margin:6px 0 0}
 .plus-gate-lock{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;margin-bottom:14px;color:#fff;background:linear-gradient(135deg,rgba(175,175,175,.25),rgba(113,113,113,.25));box-shadow:inset 0 0 0 1px rgba(145,145,145,.6),0 0 28px rgba(111,111,111,.35)}
@@ -14109,7 +14109,7 @@ html body #bx-welcome .bx-name,.dr-meta b{display:flex;align-items:center;gap:8p
 .plus-gate-plan{flex:1 1 120px;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(145,145,145,.4)}
 .plus-gate-plan span{font-weight:700}
 
-/* Tombol paket VIP / VIP Plus + */
+/* Tombol paket Member / Member Plus */
 .plan-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:8px 6px}
 .plan-tab small{font-size:11px;font-weight:500;opacity:.7}
 .plan-tab-plus{background:linear-gradient(135deg,rgba(175,175,175,.14),rgba(113,113,113,.14));box-shadow:inset 0 0 0 1px rgba(145,145,145,.4)}
@@ -14128,7 +14128,7 @@ html body #bx-dock .dk-item .bx-lock{position:absolute !important;top:3px;right:
 <script id="bx-v72-js">
 (function(){
   var LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-  var ROLE={owner:['Owner','role-owner'],plus:['VIP Plus +','role-plus'],vip:['VIP','role-vip']};
+  var ROLE={owner:['Owner','role-owner'],plus:['Member Plus','role-plus'],vip:['Member','role-vip']};
   function tier(){try{return typeof accountTier==='function'?accountTier():'free'}catch(e){return 'free'}}
   function plus(){try{return typeof isVipPlus==='function'&&isVipPlus()}catch(e){return false}}
   function roles(){
@@ -14639,123 +14639,179 @@ html[data-style="glass"][data-theme="mono"] #navbar{background:linear-gradient(1
 #page-shop .shop-link{text-decoration:none}
 @media (prefers-reduced-motion:reduce){#page-shop .shop-opt{transition:none}}
 </style>
+<style id="bx-shop2-css">
+/* ═══ Shop: halaman sendiri (tanpa popup) ═══ */
+#page-shop .sx{display:flex;flex-direction:column;gap:18px;max-width:1080px}
+#page-shop .sx *{box-sizing:border-box}
+#page-shop .sx-glass{position:relative;border-radius:22px;border:1px solid var(--g-line,rgba(255,255,255,.16));background:var(--g-fill,linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.028)));-webkit-backdrop-filter:var(--g-blur,blur(22px));backdrop-filter:var(--g-blur,blur(22px));box-shadow:var(--g-spec,inset 0 1px 0 rgba(255,255,255,.3)),var(--g-drop,0 18px 40px -24px rgba(0,0,0,.8))}
+#page-shop .sx-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:22px 24px;overflow:hidden}
+#page-shop .sx-hero::after{content:"";position:absolute;right:-60px;top:-80px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 68%);pointer-events:none}
+#page-shop .sx-hero h2{margin:0 0 4px;font-family:var(--font-display,inherit);font-size:22px;letter-spacing:-.01em;color:var(--text,#fff)}
+#page-shop .sx-hero p{margin:0;font-size:14px;line-height:1.55;color:var(--text2,#a4a6ab);max-width:46ch}
+#page-shop .sx-bal{display:flex;flex-direction:column;align-items:flex-end;gap:2px;position:relative;z-index:1}
+#page-shop .sx-bal small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text2,#a4a6ab)}
+#page-shop .sx-bal b{font-family:var(--font-display,inherit);font-size:40px;line-height:1;font-weight:700;letter-spacing:-.03em;color:var(--text,#fff)}
+#page-shop .sx-note{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;font-size:14px;color:var(--text2,#a4a6ab)}
+#page-shop .sx-note b{color:var(--text,#fff)}
+#page-shop .sx-note .btn{margin-left:auto}
+#page-shop .sx-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:1000px){#page-shop .sx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){#page-shop .sx-grid{gap:10px}#page-shop .sx-pkg{padding:18px 14px 14px}#page-shop .sx-num{font-size:44px}}
+#page-shop .sx-pkg{display:flex;flex-direction:column;gap:14px;padding:22px 18px 18px;text-align:left;cursor:pointer;color:var(--text,#fff);font:inherit;transition:transform .22s cubic-bezier(.2,.75,.25,1),border-color .22s,box-shadow .22s}
+#page-shop .sx-pkg:hover{transform:translateY(-4px);border-color:var(--g-line-hi,rgba(255,255,255,.4))}
+#page-shop .sx-pkg:active{transform:translateY(-1px) scale(.99)}
+#page-shop .sx-pkg:focus-visible{outline:2px solid var(--text,#fff);outline-offset:3px}
+#page-shop .sx-pkg.hot{border-color:var(--g-line-hi,rgba(255,255,255,.4));background:var(--g-fill-hi,linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045)))}
+#page-shop .sx-badge{position:absolute;top:14px;right:14px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:var(--text,#fff);color:#050505}
+#page-shop .sx-badge.soft{background:rgba(255,255,255,.12);color:var(--text,#fff)}
+#page-shop .sx-ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid var(--g-line,rgba(255,255,255,.16))}
+#page-shop .sx-ico svg{width:20px;height:20px}
+#page-shop .sx-num{font-family:var(--font-display,inherit);font-size:52px;line-height:.95;font-weight:700;letter-spacing:-.04em}
+#page-shop .sx-num small{display:block;margin-top:6px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text2,#a4a6ab)}
+#page-shop .sx-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:20px;font-weight:700}
+#page-shop .sx-price span{font-size:12px;font-weight:500;color:var(--text2,#a4a6ab)}
+#page-shop .sx-save{font-size:12px;color:var(--text2,#a4a6ab);min-height:16px}
+#page-shop .sx-buy{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:auto;padding:11px 14px;border-radius:14px;font-size:14px;font-weight:700;background:var(--text,#fff);color:#050505}
+#page-shop .sx-buy svg{width:16px;height:16px}
+#page-shop .sx-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px;margin:0;list-style:none}
+@media (max-width:700px){#page-shop .sx-how{grid-template-columns:1fr}}
+#page-shop .sx-how li{display:flex;gap:12px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--text2,#a4a6ab)}
+#page-shop .sx-how i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;background:rgba(255,255,255,.1);color:var(--text,#fff);border:1px solid var(--g-line,rgba(255,255,255,.16))}
+#page-shop .sx-how b{display:block;margin-bottom:2px;color:var(--text,#fff);font-size:14px}
+#page-shop .sx-foot{display:flex;gap:10px;flex-wrap:wrap}
+/* checkout di halaman */
+#page-shop .sx-pay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:22px}
+@media (max-width:760px){#page-shop .sx-pay{grid-template-columns:1fr;padding:18px}}
+#page-shop .sx-back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;margin-bottom:10px;cursor:pointer;font:inherit;font-size:13px;color:var(--text2,#a4a6ab)}
+#page-shop .sx-back:hover{color:var(--text,#fff)}
+#page-shop .sx-sum small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text2,#a4a6ab);margin-bottom:6px}
+#page-shop .sx-sum .amt{font-family:var(--font-display,inherit);font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--text,#fff)}
+#page-shop .sx-sum .meta{margin-top:10px;font-size:13px;line-height:1.6;color:var(--text2,#a4a6ab)}
+#page-shop .sx-code{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 12px;border-radius:12px;border:1px dashed var(--g-line-hi,rgba(255,255,255,.4));font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;letter-spacing:.12em;color:var(--text,#fff);background:rgba(255,255,255,.05);cursor:pointer}
+#page-shop .sx-steps{margin:16px 0 0;padding-left:18px;font-size:13px;line-height:1.75;color:var(--text2,#a4a6ab)}
+#page-shop .sx-qris{display:flex;flex-direction:column;align-items:center;gap:10px}
+#page-shop .sx-qris img{width:100%;max-width:300px;border-radius:18px;background:#fff;padding:10px;box-shadow:0 18px 40px -20px rgba(0,0,0,.9)}
+#page-shop .sx-qris a{font-size:13px;color:var(--text2,#a4a6ab);text-decoration:underline;text-underline-offset:3px}
+#page-shop .sx-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#page-shop .sx-wait{display:flex;gap:14px;align-items:flex-start;padding:18px 20px;flex-wrap:wrap}
+#page-shop .sx-wait .dot{flex:none;width:10px;height:10px;margin-top:6px;border-radius:50%;background:#ffd24a;box-shadow:0 0 0 5px rgba(255,210,74,.16)}
+#page-shop .sx-wait .tx{flex:1;min-width:200px;font-size:14px;line-height:1.55;color:var(--text2,#a4a6ab)}
+#page-shop .sx-wait .tx b{display:block;color:var(--text,#fff);margin-bottom:2px}
+#page-shop .sx-h{margin:4px 0 -6px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text2,#a4a6ab)}
+@media (prefers-reduced-motion:reduce){#page-shop .sx-pkg{transition:none}}
+</style>
 <script id="bx-shop-js">
 (function () {
-  var I = {
-    crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z"/><path d="M5.5 22h13"/><circle cx="3" cy="8" r="1" fill="currentColor"/><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="21" cy="8" r="1" fill="currentColor"/></svg>',
-    gem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6Z"/><path d="M2 9h20"/><path d="M10 3 8 9l4 12 4-12-2-6"/></svg>',
-    infinity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.2 8c5.1 0 5.1 8 0 8-5.1 0-7.1-8-12.7-8-4.6 0-4.6 8 0 8 5.6 0 7.6-8 12.7-8z"/></svg>',
-    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>',
-    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
-    wrench: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.8 3.8z"/></svg>',
-    contrast: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>',
-    ring: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.2"/><path d="M5.8 18.5c1.4-2.6 3.6-3.8 6.2-3.8s4.8 1.2 6.2 3.8"/></svg>',
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16.5 9"/></svg>',
-    mesh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 21 12 12 21 3 12Z"/><path stroke-width="1.2" d="M6 9 15 18M9 6 18 15M6 15 15 6M9 18 18 9"/></svg>',
-    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>',
-    eyeoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10 10 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9 9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2"/><path d="M1 1l22 22"/></svg>',
-    box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
-    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>',
-    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/></svg>'
+  var ICO = {
+    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>'
   };
-  var FEATS = {
-    vip: [['infinity', 'Publish tanpa batas'], ['layers', 'Batch sampai 5 file / audio'], ['link', '5 link YouTube/TikTok per proses'], ['wrench', 'Menu Spoof (upload animasi .rbxm)'], ['box', 'Menu RBXM to ID (upload model .rbxm)'], ['contrast', 'Tema silver chrome'], ['ring', 'Border emas pada profil']],
-    plus: [['check', 'Semua fitur VIP (termasuk Spoof & RBXM to ID)'], ['layers', 'Batch sampai 10 file / audio'], ['link', '10 link YouTube/TikTok per proses'], ['mesh', 'Image to Mesh (3D Maker)'], ['globe', 'SkyBox 360 (Panorama 6 Sisi)'], ['eyeoff', 'Obfus (Lua Obfuscator)'], ['ring', 'Border avatar lingkaran emas animasi']]
-  };
-  var INFO = {
-    vip: { name: 'VIP', tag: 'Untuk upload rutin dengan batch lebih besar.', icon: 'crown' },
-    plus: { name: 'VIP Plus +', tag: 'Akses penuh ke semua tool.', icon: 'gem' }
-  };
-
-  function fmtDate(ms) {
-    return new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  }
   function esc(v) { return typeof escapeHtml === 'function' ? escapeHtml(v) : String(v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-
-  // Status paket: { text, permanent }
-  function stateOf(tier) {
-    if (typeof isOwnerRank === 'function' && isOwnerRank()) return { text: 'Owner', permanent: true };
-    if (tier === 'plus') {
-      if (!isVipPlus()) return null;
-      return S.plusUntil === 0 ? { text: 'Aktif permanen', permanent: true } : { text: 'Aktif sampai ' + fmtDate(S.plusUntil), permanent: false };
-    }
-    if (!isVIP()) return null;
-    return S.vipExpiresAt ? { text: 'Aktif sampai ' + fmtDate(S.vipExpiresAt), permanent: false } : { text: 'Aktif permanen', permanent: true };
+  function plans() { return PAYMENT.plans.filter(function (p) { return p.tier === 'credit'; }).sort(function (a, b) { return a.price - b.price; }); }
+  function qty(p) { return Number(p.credits || p.days); }
+  function per(p) { return Math.round(p.price / qty(p)); }
+  function balance() {
+    try { var r = window.bxCreditRing && window.bxCreditRing(); if (r) return r.text; } catch (e) {}
+    return '0';
   }
+  function uid() { try { return currentUserId(); } catch (e) { return ''; } }
+  function root() { return document.getElementById('shop-root'); }
+  function top() { var r = root(); if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 
-  function card(tier) {
-    var info = INFO[tier], plans = PAYMENT.plans.filter(function (p) { return p.tier === tier; }).sort(function (a, b) { return a.days - b.days; });
-    if (!plans.length) return '';
-    var st = stateOf(tier), perm = st && st.permanent;
-    var cheapest = plans[0];
-    var base = plans[0].price / plans[0].days;
-    var opts = plans.map(function (p) {
-      var save = Math.round((1 - (p.price / p.days) / base) * 100);
-      return '<button type="button" class="shop-opt" data-tier="' + tier + '" data-days="' + p.days + '"' + (perm ? ' disabled' : '') + '>' +
-        '<span><b>' + esc(p.label) + '</b><small>' + formatRupiah(p.price) + '</small>' + (save > 0 ? '<em>Hemat ' + save + '%</em>' : '') + '</span>' + I.arrow + '</button>';
-    }).join('');
-    return '<article class="card shop-card ' + tier + '" aria-labelledby="shop-' + tier + '-name">' +
-      '<div class="shop-head"><div class="shop-ico">' + I[info.icon] + '</div>' +
-      '<div><h2 class="shop-name" id="shop-' + tier + '-name">' + esc(info.name) + '</h2><div class="shop-tag">' + esc(info.tag) + '</div></div>' +
-      (st ? '<span class="shop-state">' + esc(st.text) + '</span>' : '') + '</div>' +
-      '<div class="shop-price"><b>' + formatRupiah(cheapest.price) + '</b><span>untuk ' + esc(cheapest.label) + '</span></div>' +
-      '<ul class="shop-feats">' + FEATS[tier].map(function (f) { return '<li>' + I[f[0]] + '<span>' + esc(f[1]) + '</span></li>'; }).join('') + '</ul>' +
-      '<div class="shop-opts">' + opts + '</div></article>';
+  function hero() {
+    return '<div class="sx-glass sx-hero"><div><h2>Top up credit</h2><p>Pilih paket, bayar lewat QRIS, lalu credit masuk ke akunmu setelah pembayaran dicek admin. Satu credit untuk satu proses upload atau tool.</p></div>' +
+      '<div class="sx-bal"><small>Credit kamu</small><b>' + esc(balance()) + '</b></div></div>';
   }
-
-  function acctStrip() {
-    var uid = typeof currentUserId === 'function' ? currentUserId() : '';
-    if (!uid) {
-      return '<div class="card shop-acct">' + I.user + '<div class="shop-acct-txt"><b>Roblox belum terhubung.</b> Isi Roblox User ID di Pengaturan supaya paket tercatat di akunmu.</div>' +
-        '<button type="button" class="btn btn-outline shop-link" data-act="settings">Buka Pengaturan</button></div>';
-    }
-    var tier = accountTier(), label = { owner: 'Owner', plus: 'VIP Plus +', vip: 'VIP', free: 'Free' }[tier];
-    return '<div class="card shop-acct">' + I.user + '<div class="shop-acct-txt">Akun Roblox <b>#' + esc(uid) + '</b> &middot; paket saat ini <b>' + label + '</b></div></div>';
+  function notice() {
+    if (uid()) return '<div class="sx-glass sx-note">Akun Roblox <b>#' + esc(uid()) + '</b> &middot; credit masuk ke akun ini.</div>';
+    return '<div class="sx-glass sx-note"><span><b>Roblox belum terhubung.</b> Isi Roblox User ID di Pengaturan supaya credit tercatat di akunmu.</span><button type="button" class="btn btn-outline" data-act="settings">Buka Pengaturan</button></div>';
   }
-
+  function packages() {
+    var list = plans();
+    if (!list.length) return '';
+    var base = per(list[0]);
+    return '<div class="sx-h">Pilih paket</div><div class="sx-grid">' + list.map(function (p, i) {
+      var save = Math.round((1 - per(p) / base) * 100);
+      var badge = i === 1 ? '<span class="sx-badge">Populer</span>' : (i === list.length - 1 && list.length > 2 ? '<span class="sx-badge soft">Paling hemat</span>' : '');
+      return '<button type="button" class="sx-glass sx-pkg' + (i === 1 ? ' hot' : '') + '" data-act="buy" data-days="' + p.days + '" aria-label="Beli ' + qty(p) + ' credit seharga ' + esc(formatRupiah(p.price)) + '">' + badge +
+        '<div class="sx-ico">' + ICO.bolt + '</div>' +
+        '<div class="sx-num">' + qty(p) + '<small>Credit</small></div>' +
+        '<div class="sx-price">' + esc(formatRupiah(p.price)) + '<span>' + esc(formatRupiah(per(p))) + ' / credit</span></div>' +
+        '<div class="sx-save">' + (save > 0 ? 'Hemat ' + save + '%' : '&nbsp;') + '</div>' +
+        '<span class="sx-buy">Beli ' + ICO.arrow + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function payView(o) {
+    var amount = formatRupiah(o.amount), q = Number(o.credits || o.days), img = esc(qrisFor(o.days));
+    return '<div class="sx-glass sx-pay"><div class="sx-sum">' +
+      '<button type="button" class="sx-back" data-act="change">&larr; Ganti paket</button>' +
+      '<small>Total bayar &middot; ' + q + ' Credit</small><div class="amt">' + esc(amount) + '</div>' +
+      '<div class="meta">Roblox #' + esc(o.userId) + '. Simpan kode pesanan ini, admin memakainya untuk mencocokkan pembayaranmu.</div>' +
+      '<button type="button" class="sx-code" data-act="copy" data-code="' + esc(o.code) + '" title="Salin kode">' + esc(o.code) + '</button>' +
+      '<ol class="sx-steps"><li>Buka aplikasi bank atau e-wallet berlogo QRIS, lalu scan kode di samping.</li><li>Masukkan nominal ' + esc(amount) + ' dan selesaikan pembayaran.</li><li>Kembali ke sini dan tekan &ldquo;Saya sudah bayar&rdquo;.</li></ol>' +
+      '<div class="sx-actions"><button type="button" class="btn btn-primary" id="sx-confirm" data-act="confirm">Saya sudah bayar</button></div></div>' +
+      '<div class="sx-qris"><img src="' + img + '" alt="Kode QRIS pembayaran ' + q + ' credit"><a href="' + img + '" download="qris-baxdev-' + q + 'credit.jpg">Simpan gambar QRIS</a></div></div>';
+  }
+  function waitView(o) {
+    var q = Number(o.credits || o.days);
+    return '<div class="sx-glass sx-wait"><span class="dot"></span><div class="tx"><b>Menunggu verifikasi admin</b>' + q + ' Credit &middot; ' + esc(formatRupiah(o.amount)) + ' &middot; Kode ' + esc(o.code) + '. Kirim konfirmasi lewat WhatsApp, credit ditambahkan setelah pembayaranmu dicek.</div>' +
+      '<a class="btn btn-primary" href="' + esc(whatsappUrl(o)) + '" target="_blank" rel="noopener noreferrer">Hubungi admin</a></div>';
+  }
   function render() {
-    var root = document.getElementById('shop-root');
-    if (!root) return;
+    var r = root(); if (!r) return;
+    var u = uid(), active = u ? findActiveOrder(u) : null;
     var wa = 'https://wa.me/' + PAYMENT.adminWhatsapp;
-    root.innerHTML = acctStrip() +
-      '<div class="shop-grid">' + card('vip') + card('plus') + '</div>' +
-      '<ol class="card shop-how"><li><i>1</i><span><b>Pilih paket</b>Tentukan VIP atau VIP Plus + dan durasinya.</span></li>' +
-      '<li><i>2</i><span><b>Bayar QRIS</b>Scan QRIS sesuai nominal, lalu klik Saya sudah bayar.</span></li>' +
-      '<li><i>3</i><span><b>Aktif</b>Admin mengecek pembayaran, lalu paket aktif di akunmu.</span></li></ol>' +
-      '<div class="shop-foot"><button type="button" class="btn btn-outline shop-link" data-act="redeem">Tukar kode akses</button>' +
-      '<a class="btn btn-outline shop-link" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">Hubungi admin</a></div>';
+    var body = hero() + notice();
+    if (active && active.status === 'unpaid') body += payView(active);
+    else body += (active && active.status === 'pending' ? waitView(active) : '') + packages();
+    body += '<ol class="sx-glass sx-how"><li><i>1</i><span><b>Pilih paket</b>Semakin besar paket, semakin murah per credit.</span></li>' +
+      '<li><i>2</i><span><b>Bayar QRIS</b>Scan QRIS sesuai nominal, lalu tekan Saya sudah bayar.</span></li>' +
+      '<li><i>3</i><span><b>Credit masuk</b>Admin mengecek pembayaran, lalu credit aktif di akunmu.</span></li></ol>' +
+      '<div class="sx-foot"><button type="button" class="btn btn-outline" data-act="redeem">Tukar kode akses</button>' +
+      '<a class="btn btn-outline" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">Hubungi admin</a></div>';
+    r.innerHTML = '<div class="sx">' + body + '</div>';
   }
-
-  function buy(tier, days) {
-    var uid = currentUserId();
-    if (!uid) { openSubscriptionModal(); return; }   // menampilkan pesan + pindah ke Pengaturan
-    var active = findActiveOrder(uid);
-    planTab = tier;
-    if (active && active.status === 'pending' && !(orderTier(active) === 'plus' ? isVipPlus() : isVIP())) { openSubscriptionModal(); return; }
-    if (active && active.status === 'unpaid') saveOrders(getOrders().filter(function (o) { return o.code !== active.code; }));
-    openSubscriptionModal();
-    choosePlan(tier, days);
+  function dropUnpaid(u) { saveOrders(getOrders().filter(function (o) { return !(String(o.userId) === u && o.status === 'unpaid'); })); }
+  function buy(days) {
+    var u = uid();
+    if (!u) { toast('Isi Roblox User ID di Pengaturan dulu supaya credit tercatat di akunmu.', 'error'); navigate('settings'); if (typeof settingsTab === 'function') settingsTab('roblox'); return; }
+    var plan = plans().filter(function (p) { return p.days === days; })[0]; if (!plan) return;
+    dropUnpaid(u);
+    if (!createOrder(u, plan)) { toast('Gagal menyimpan pesanan. Penyimpanan browser penuh atau diblokir.', 'error'); return; }
+    render(); top();
   }
-
+  function confirmPay() {
+    var u = uid(), active = u ? findActiveOrder(u) : null, b = document.getElementById('sx-confirm');
+    if (!active) { render(); toast('Pesanan sudah kedaluwarsa. Pilih paket lagi untuk membuat yang baru.', 'error'); return; }
+    if (active.status === 'pending') { render(); return; }
+    if (b) b.disabled = true;
+    var list = getOrders(), target = list.filter(function (o) { return o.code === active.code; })[0];
+    target.status = 'pending'; target.paidAt = Date.now();
+    if (!saveOrders(list)) { if (b) b.disabled = false; toast('Gagal menyimpan konfirmasi. Coba lagi.', 'error'); return; }
+    render(); top();
+    toast('Konfirmasi tercatat. Hubungi admin lewat WhatsApp untuk aktivasi.', 'success');
+    if (typeof fbDbUrl === 'function' && fbDbUrl() && typeof pushOrderToFirebase === 'function') {
+      pushOrderToFirebase(target).then(function (ok) { if (!ok) toast('Pesanan belum terkirim ke admin. Hubungi admin lewat WhatsApp.', 'error'); });
+    }
+  }
   document.addEventListener('click', function (e) {
-    var root = document.getElementById('shop-root');
-    if (!root || !root.contains(e.target)) return;
-    var opt = e.target.closest('.shop-opt');
-    if (opt && !opt.disabled) { buy(opt.dataset.tier, Number(opt.dataset.days)); return; }
-    var act = e.target.closest('[data-act]');
-    if (!act) return;
-    navigate('settings');
-    if (act.dataset.act === 'redeem' || act.dataset.act === 'settings') settingsTab('account');
+    var r = root(); if (!r || !r.contains(e.target)) return;
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var act = el.dataset.act;
+    if (act === 'buy') buy(Number(el.dataset.days));
+    else if (act === 'confirm') confirmPay();
+    else if (act === 'change') { var u = uid(); if (u) dropUnpaid(u); render(); }
+    else if (act === 'copy') { try { navigator.clipboard.writeText(el.dataset.code); toast('Kode pesanan disalin', 'success'); } catch (x) {} }
+    else if (act === 'settings') { navigate('settings'); if (typeof settingsTab === 'function') settingsTab('roblox'); }
+    else if (act === 'redeem') { navigate('settings'); if (typeof settingsTab === 'function') settingsTab('account'); }
   });
-
   window.shopOpen = function () {
     render();
     if (typeof loadPaymentConfig === 'function') loadPaymentConfig().then(function (changed) { if (changed) render(); });
+    if (typeof window.syncCredits === 'function') Promise.resolve(window.syncCredits()).then(function () { if (document.getElementById('page-shop').classList.contains('active')) render(); }).catch(function () {});
   };
-  var closeOrig = window.closeSubscriptionModal;
-  if (typeof closeOrig === 'function') {
-    window.closeSubscriptionModal = function () { closeOrig.apply(this, arguments); if (document.getElementById('page-shop').classList.contains('active')) render(); };
-  }
+  // Semua tombol "Top Up" lama sekarang membuka halaman Shop, bukan popup.
+  window.openSubscriptionModal = function () { navigate('shop'); };
 })();
 </script>
 <style id="bx-liquid-glass">
@@ -15030,7 +15086,7 @@ html[data-style="glass"][data-theme="mono"]:root:root input[type=range]::-moz-ra
   html[data-style="glass"][data-theme="mono"]:root:root{--lg-fill:rgba(30,30,32,.95);--lg-fill-hi:rgba(40,40,42,.96);--lg-fill-pop:rgba(24,24,26,.98)}
 }
 
-/* Pastikan border avatar terkunci sesuai role: VIP biasa = Gold statis, VIP Plus = Gold animasi, Owner = Full Rainbow animasi (tanpa avatar pojok kanan atas) */
+/* Pastikan border avatar terkunci sesuai role: Member biasa = Gold statis, Member Plus = Gold animasi, Owner = Full Rainbow animasi (tanpa avatar pojok kanan atas) */
 html:root:root body.premium-user:not(.plus-user):not(.owner-user) :is(.su-avatar,#dd-avatar,#acct-avatar-big,#bx-welcome .bx-av,.dr-acct .bx-av){
   border:3px solid transparent !important;
   background:linear-gradient(#0d0b06,#0d0b06) padding-box,linear-gradient(135deg,#fde68a,#ffd700 50%,#d97706) border-box !important;
@@ -15375,7 +15431,7 @@ html body #page-home .quick-actions.bx-hide{display:none !important}
 html body #page-home .section-heading{margin-bottom:14px !important}
 </style>
 <style id="axxa-look">
-/* AXXA look — kartu bulat, hero bergaris halus, bintang 4 titik. Monokrom untuk semua user; VIP/Owner bisa ganti aksen. */
+/* AXXA look — kartu bulat, hero bergaris halus, bintang 4 titik. Monokrom untuk semua user; Member/Owner bisa ganti aksen. */
 html{--ax-r:28px;--ax-acc:var(--silver,#d4d4d4)}
 html[data-theme="mono"]{--ax-acc:#d9d9d9}
 #page-home .workspace-heading{letter-spacing:.22em;text-transform:uppercase;font-size:12.5px}
@@ -15624,7 +15680,7 @@ html:root:root:root body #navbar{border-radius:0 !important}
   }
   function init(){
     var b=$('bx-burger');if(!b||$('bx-pop'))return;
-    var tools=[['Upload Audio','upload',1,''],['Upload Decal','decal',2,''],['Spoof','animation',3,'VIP'],['RBXM to ID','rbxm',4,'VIP'],['Image to Mesh','mesh',5,'VIP+'],['SkyBox 360','skybox',6,'VIP+'],['Obfus','obfus',7,'VIP+']];
+    var tools=[['Upload Audio','upload',1,''],['Upload Decal','decal',2,''],['Spoof','animation',3,''],['RBXM to ID','rbxm',4,''],['Image to Mesh','mesh',5,''],['SkyBox 360','skybox',6,''],['Obfus','obfus',7,'']];
     var p=document.createElement('div');p.id='bx-pop';p.setAttribute('role','menu');
     function item(l,n,i,tag){return '<button type="button" class="pp" data-n="'+n+'"><span class="pi">'+svgOf(i)+'</span><span class="pl">'+l+'</span>'+(tag?'<span class="tag">'+tag+'</span>':'')+'</button>'}
     p.innerHTML=item('Home','home',0)+
@@ -15905,7 +15961,7 @@ html body #page-library .lib-tools .lib-copyall-wrap .btn{width:100%}
 html body #page-library .lib-tools .btn{width:100% !important;min-width:0;height:48px;justify-content:center !important;white-space:nowrap;padding:0 10px !important;font-size:13.5px}
 }
 
-/* Efek blur background saat pop-up Buy VIP / VIP Plus / Hapus Semua muncul */
+/* Efek blur background saat pop-up Top Up Credit / Member Plus / Hapus Semua muncul */
 html:root:root:root body :is(#subscription-overlay,#vip-gate,#plus-gate,#clear-lib-overlay,.subscription-overlay),
 html[data-glass="off"]:root:root:root body :is(#subscription-overlay,#vip-gate,#plus-gate,#clear-lib-overlay,.subscription-overlay){
   background:rgba(0,0,0,.58) !important;
