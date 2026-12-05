@@ -39,3 +39,14 @@ Atau CLI: `npx wrangler pages deploy . --project-name baxdev`
 - Di /owner > Bot Telegram ada kartu **Sinkron Firebase**: token bot, pengaturan, limit, bonus limit, dan data pengguna disimpan ke `botstate` dan dimuat otomatis saat owner login di perangkat lain.
 - API key Roblox pengguna tidak disimpan di Firebase. Di perangkat baru pengguna perlu mengirim `/roblox` lagi.
 - Jalankan bot di satu perangkat saja. Tombol "Muat dari Firebase" dan "Kirim ke Firebase" untuk sinkron manual.
+
+## Update: Bot hanya YouTube + Obfuscation + foto di setiap pesan
+- Bot Telegram sekarang hanya menerima **link YouTube** (TikTok dihapus), tanpa kirim file audio, dan **menu mesh dihapus**. Menu baru: **Obfuscation Lua** (`/obfus`, kirim kode sebagai teks atau file `.lua` / `.txt`, hasil dikirim balik sebagai file `.lua`; mesin sama dengan tool Obfus di web).
+- Limit baru `Limit obfuscation per hari` di /owner > Bot Telegram. Limit mesh lama diabaikan. Bonus limit per pengguna: musik dan obfuscation.
+- **Foto bot**: /owner > Bot Telegram > Foto bot. Unggah gambar (dikirim sekali ke chat Telegram pertama di kolom "ID Telegram tanpa limit" untuk mendapat file_id, jadi kirim /start ke bot dari akun itu dulu) atau tempel link https. Foto ikut di setiap pesan bot. Teks di atas 1024 karakter dikirim sebagai foto lalu teks. Kalau Telegram menolak fotonya, bot otomatis kirim tanpa foto dan menulis log.
+- **Fix "Gagal mengunduh file dari Telegram"**: unduhan file Telegram dari browser sering gagal karena tidak ada header CORS. Sekarang bot mencoba langsung, lalu otomatis lewat endpoint baru `/api/tg-file` (hanya untuk bot owner). **Deploy ulang seluruh folder** termasuk `_worker.js`.
+
+## Update: Image to Mesh dan Obfus langsung terbuka
+- Menu Image to Mesh dan Obfus langsung terbuka (cukup login Google + Roblox User ID), tanpa kartu "Pakai 1 Credit". `/api/tool` tidak lagi mensyaratkan pernah punya credit untuk dua tool ini (SkyBox 360 tetap 1 credit per sesi).
+- Credit dipotong **saat dipakai**: Obfus = tiap kali tombol Obfuscate berhasil dijalankan; Image to Mesh = unduhan pertama tiap gambar (glTF dan OBJ dari gambar yang sama tidak dipotong lagi). Kalau credit habis, hasil tidak ditampilkan dan popup top up muncul. Owner tidak memakai credit.
+- Catatan: pemotongan credit dilakukan di halaman (sama seperti sistem credit sebelumnya), bukan di server.

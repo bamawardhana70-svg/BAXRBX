@@ -9845,11 +9845,11 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 const ov = document.getElementById('clear-lib-overlay');
                 const cnt = document.getElementById('clear-lib-count');
                 if (cnt) cnt.textContent = S.library.length + ' item';
-                if (ov) ov.classList.add('visible');
+                if (ov) { ov.hidden = false; ov.classList.add('visible'); }
             }
             function closeClearLibraryModal() {
                 const ov = document.getElementById('clear-lib-overlay');
-                if (ov) ov.classList.remove('visible');
+                if (ov) { ov.classList.remove('visible'); ov.hidden = true; }
             }
             async function confirmClearAllLibrary() {
                 const btn = document.getElementById('clear-lib-confirm-btn');
@@ -9868,9 +9868,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     markLibraryIdsDeleted(allIds);
                     sessionUploadIds.clear();
                     libSel.clear();
-                    libSelectMode = false;
-                    const tbtn = document.getElementById('lib-select-toggle');
-                    if (tbtn) tbtn.textContent = 'Pilih Beberapa';
+                    libSelMode = false;
                     S.library = [];
                     clearTimeout(_libSyncTimer);
                     localStorage.setItem('baxdev_lib', '[]');
@@ -9878,13 +9876,17 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     renderUploadStatus();
                     renderLibrary();
                     updateStats();
-                    await deleteLibraryFromFirebase('ALL');
                     closeClearLibraryModal();
+                    toast(count + ' data Library dihapus, menghapus dari Cloud...', 'info');
+                    await deleteLibraryFromFirebase('ALL');
                     toast(count + ' data Library dihapus permanen dari Cloud', 'success');
+                } catch (err) {
+                    closeClearLibraryModal();
+                    toast('Data lokal sudah dihapus, tapi Cloud gagal: ' + ((err && err.message) || 'coba lagi'), 'error');
                 } finally {
                     if (btn) {
                         btn.disabled = false;
-                        btn.textContent = 'Ya, Hapus Semua';
+                        btn.textContent = 'Hapus Semua';
                     }
                 }
             }
@@ -11283,6 +11285,12 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                     }
                     return;
                 }
+                if (d.bx === 'top') {
+                    const f = toolFrameOf(e.source);
+                    if (f && f.scrollIntoView)
+                        f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    return;
+                }
                 if (d.bx === 'fs') {
                     const f = toolFrameOf(e.source);
                     if (f && f.classList.contains('tool-frame-auto')) {
@@ -11322,12 +11330,18 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 const mono = (window.BX_THEMES && window.BX_THEMES.mono && window.BX_THEMES.mono.p) || [[236, 237, 241], [176, 178, 184], [124, 126, 132]];
                 return { bx: 'theme', bg: window.__bxThemeMeta || '#050505', p: window.__bxPalette || mono, scheme: toolScheme() };
             }
+            // Mesh dan Obfus selalu bertema hijau (sama dengan Shop), tool lain tetap mengikuti tema halaman.
+            const TOOL_GREEN = { bx: 'theme', bg: '#030b07', p: [[190, 255, 215], [95, 224, 160], [34, 160, 90]], scheme: 'dark' };
+            function toolIsGreen(frame) {
+                return Object.keys(toolState).some(n => (n === 'mesh' || n === 'obfus') && toolState[n] && toolState[n].frame === frame);
+            }
             function pushToolTheme(frame) {
                 if (!frame)
                     return;
-                frame.style.colorScheme = toolScheme();
+                const green = toolIsGreen(frame);
+                frame.style.colorScheme = green ? 'dark' : toolScheme();
                 if (frame.contentWindow)
-                    frame.contentWindow.postMessage(toolThemePayload(), '*');
+                    frame.contentWindow.postMessage(green ? TOOL_GREEN : toolThemePayload(), '*');
             }
             function pushToolThemeAll() {
                 Object.keys(toolState).forEach(name => pushToolTheme(toolState[name] && toolState[name].frame));
@@ -14700,6 +14714,36 @@ html[data-style="glass"][data-theme="mono"] #navbar{background:linear-gradient(1
 #page-shop .sx-h{margin:4px 0 -6px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text2,#a4a6ab)}
 @media (prefers-reduced-motion:reduce){#page-shop .sx-pkg{transition:none}}
 </style>
+<style id="bx-green-shop">
+/* Shop bertema hijau (sama dengan tool Mesh dan Obfus). Hanya #page-shop; halaman lain tidak berubah. */
+#page-shop{
+  --text:#e4fff0; --text2:rgba(190,255,215,.74); --text3:rgba(190,255,215,.6);
+  --surface:rgba(95,224,160,.07); --surface-hover:rgba(95,224,160,.15);
+  --glass:rgba(95,224,160,.08); --glass-border:rgba(95,224,160,.28); --glass-strong:rgba(95,224,160,.16);
+  --silver:#5fe0a0; --accent-blue:#5fe0a0; --silver-hi:#beffd7; --silver-lo:#22a05a;
+  --chrome:linear-gradient(180deg,#beffd7 0%,#5fe0a0 48%,#22a05a 100%); --on-accent:#03140a;
+  --g-fill:linear-gradient(145deg,rgba(95,224,160,.16),rgba(34,160,90,.045) 55%,rgba(95,224,160,.09));
+  --g-fill-hi:linear-gradient(145deg,rgba(95,224,160,.26),rgba(34,160,90,.08) 55%,rgba(95,224,160,.14));
+  --g-line:rgba(95,224,160,.30); --g-line-hi:rgba(140,255,190,.62);
+  --g-spec:inset 0 1px 0 rgba(190,255,215,.34),inset 0 -1px 0 rgba(95,224,160,.08),inset 0 0 28px rgba(95,224,160,.06);
+  --bw-panel:linear-gradient(180deg,#0f3a24 0%,#0a2517 30%,#06160d 65%,#04100a 100%);
+  --bw-ring:linear-gradient(180deg,#6be8a8 0%,#2f9a63 45%,#134a2c 100%);
+}
+#page-shop .page-title,#page-shop .sx-hero h2,#page-shop .sx-bal b,#page-shop .sx-num,#page-shop .sx-sum .amt{color:#d9ffe8}
+#page-shop .sx-hero::after{background:radial-gradient(circle,rgba(95,224,160,.30),transparent 68%)}
+#page-shop .sx-pkg:hover,#page-shop .sx-pkg.hot{border-color:var(--g-line-hi)}
+#page-shop .sx-pkg.hot{box-shadow:var(--g-spec),0 0 34px rgba(95,224,160,.18)}
+#page-shop .sx-ico,#page-shop .sx-how i,#page-shop .shop-how i,#page-shop .shop-ico{background:rgba(95,224,160,.14);border-color:rgba(95,224,160,.34);color:#beffd7}
+#page-shop .sx-badge{background:var(--chrome);color:#03140a}
+#page-shop .sx-badge.soft{background:rgba(95,224,160,.18);color:#beffd7}
+#page-shop .sx-buy{background:var(--chrome);color:#03140a;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px rgba(34,160,90,.28)}
+#page-shop .sx-code{background:rgba(95,224,160,.08);border-color:rgba(140,255,190,.5)}
+#page-shop .shop-opt:hover:not(:disabled){border-color:rgba(140,255,190,.55)}
+#page-shop .sx-back:hover{color:#d9ffe8}
+#page-shop .sx-wait .dot{background:#5fe0a0;box-shadow:0 0 0 5px rgba(95,224,160,.18)}
+#page-shop .sx-pkg:focus-visible,#page-shop .shop-opt:focus-visible,#page-shop .shop-link:focus-visible{outline-color:#5fe0a0}
+#page-shop .btn-primary{background:var(--chrome) !important;color:#03140a !important;border-color:transparent !important}
+</style>
 <script id="bx-shop-js">
 (function () {
   var ICO = {
@@ -14719,7 +14763,7 @@ html[data-style="glass"][data-theme="mono"] #navbar{background:linear-gradient(1
   function top() { var r = root(); if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 
   function hero() {
-    return '<div class="sx-glass sx-hero"><div><h2>Top up credit</h2><p>Pilih paket, bayar lewat QRIS, lalu credit masuk ke akunmu setelah pembayaran dicek admin. Satu credit untuk satu proses upload atau tool.</p></div>' +
+    return '<div class="sx-glass sx-hero"><div><h2>Top up credit</h2><p>Pilih paket, bayar lewat QRIS, lalu credit masuk ke akunmu setelah pembayaran dicek admin. Satu credit untuk satu proses upload atau tool. Kamu juga dapat 5 credit gratis tiap hari (reset 00.00 WIB).</p></div>' +
       '<div class="sx-bal"><small>Credit kamu</small><b>' + esc(balance()) + '</b></div></div>';
   }
   function notice() {
@@ -16785,13 +16829,13 @@ html:not(#baxdev-z1):not(#baxdev-z2):not(#baxdev-z3):not(#baxdev-z4):not(#baxdev
 
 
 <style id="baxdev-trim">
-#page-shop,#page-promo,#decal-drop-zone,#animation-drop-zone,#model-drop-zone{display:none!important}
-#bx-pop .pp[data-n="decal"],#bx-pop .pp[data-n="animation"],#bx-pop .pp[data-n="rbxm"],#bx-pop .pp[data-n="shop"]{display:none!important}
+#page-promo,#decal-drop-zone,#animation-drop-zone,#model-drop-zone{display:none!important}
+#bx-pop .pp[data-n="decal"],#bx-pop .pp[data-n="animation"],#bx-pop .pp[data-n="rbxm"]{display:none!important}
 .dr-item.bx-removed{display:none!important}
 </style>
 <script id="baxdev-trim-js">
 (function(){
-  var RM=[2,3,4,9];
+  var RM=[2,3,4];
   function trim(){
     document.querySelectorAll('.dr-item').forEach(function(d,i){ if(RM.indexOf(i)>-1) d.classList.add('bx-removed'); });
   }
@@ -16817,8 +16861,9 @@ html:root:root:root body #page-home .bn svg{display:block;flex:none}
 
 html:root:root:root body #page-home .bn .bn-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 html:root:root:root body #page-home .bn .bn-user{display:flex;align-items:center;gap:12px;min-width:0}
-html:root:root:root body #page-home .bn .bn-av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--hi);border:1px solid var(--ln);color:var(--t2)}
-html:root:root:root body #page-home .bn .bn-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+html:root:root:root body #page-home .bn .bn-av{position:relative;width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--hi);border:1px solid var(--ln);color:var(--t2)}
+html:root:root:root body #page-home .bn .bn-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+html:root:root:root body #page-home .bn .bn-av .av-letter{position:relative;z-index:0;font:700 17px var(--font-display,inherit);color:var(--text,#fff)}
 html:root:root:root body #page-home .bn .bn-av svg{width:20px;height:20px}
 html:root:root:root body #page-home .bn .bn-hi{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 html:root:root:root body #page-home .bn .bn-hi small{font-size:12.5px;color:var(--t2)}
@@ -17037,10 +17082,10 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
 #page-library .lx-tool.is-danger,#page-library .lx-tool.is-danger svg{color:#ff6b6b}
 #page-library .lx-tool.is-danger:hover{border-color:#ff6b6b}
 
-#page-library .lx-selbar:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;margin:0 0 14px;border-radius:20px;background:var(--lx-s1);border:1px solid rgba(140,254,0,.45)}
+#page-library .lx-selbar:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 18px;margin:0 0 14px;border-radius:999px;background:var(--lx-s1);border:1px solid rgba(140,254,0,.45)}
 #page-library .lx-selbar[hidden]{display:none!important}
 #page-library .lx-selbar .lx-selcount{margin-right:auto;font-size:14px;font-weight:700;color:var(--lx-ac)}
-#page-library .lx-pill{height:36px;padding:0 14px;border-radius:11px;border:1px solid var(--lx-line);background:var(--lx-s2);color:var(--lx-fg);font:600 12.5px/1 inherit;cursor:pointer}
+#page-library .lx-pill{height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--lx-line);background:var(--lx-s2);color:var(--lx-fg);font:600 12.5px/1 inherit;cursor:pointer}
 #page-library .lx-pill.is-main{background:var(--lx-ac);border-color:var(--lx-ac);color:var(--lx-ink)}
 #page-library .lx-pill.is-danger{color:#ff6b6b;border-color:rgba(255,107,107,.5)}
 #page-library .lx-note{margin:0 0 14px;padding:12px 16px;border-radius:16px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.32);color:#ffd48a;font-size:13px}
@@ -17050,7 +17095,7 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
 @media(min-width:720px){#page-library .lx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1100px){#page-library .lx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #page-library .lx-card{--st:#8cfe00;--st-rgb:140,254,0;position:relative;display:flex;flex-direction:column;gap:14px;min-width:0;padding:16px;border-radius:24px;background:linear-gradient(165deg,var(--lx-s2),var(--lx-s1) 60%);border:1px solid var(--lx-line);overflow:hidden;transition:border-color .2s,transform .2s}
-#page-library .lx-card::after{content:"";position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(var(--st-rgb),.16),transparent 70%);pointer-events:none}
+#page-library .lx-card::after{content:none !important;display:none !important}
 #page-library .lx-card:hover{border-color:rgba(var(--st-rgb),.45)}
 #page-library .lx-card[data-status=proc]{--st:#ffb020;--st-rgb:255,176,32}
 #page-library .lx-card[data-status=fail]{--st:#ff5c5c;--st-rgb:255,92,92}
@@ -17080,8 +17125,10 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
 #page-library .lx-act.is-del:hover{border-color:#ff6b6b}
 #page-library .lx-card.is-pick{cursor:pointer}
 #page-library .lx-card.is-pick .lx-badge{display:none}
-#page-library .lx-card.is-sel{border-color:var(--lx-ac);box-shadow:0 0 0 3px rgba(140,254,0,.22)}
-#page-library .lx-check{position:absolute;top:16px;right:16px;width:22px;height:22px;accent-color:var(--lx-ac);z-index:2}
+#page-library .lx-card.is-sel{border-color:var(--lx-ac);box-shadow:0 0 0 2px rgba(140,254,0,.35)}
+#page-library .lx-check{-webkit-appearance:none;appearance:none;position:absolute;top:16px;right:16px;width:26px;height:26px;margin:0;border-radius:999px;border:2px solid var(--lx-line);background:rgba(0,0,0,.35);cursor:pointer;z-index:2;display:grid;place-items:center;transition:background .15s,border-color .15s}
+#page-library .lx-check:checked{background:var(--lx-ac);border-color:var(--lx-ac)}
+#page-library .lx-check:checked::after{content:"";width:6px;height:11px;margin-top:-2px;border:solid var(--lx-ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 #page-library .lx-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:54px 22px;text-align:center;border-radius:26px;border:1px dashed var(--lx-line);background:var(--lx-s1)}
 #page-library .lx-empty .lx-eq{display:flex;align-items:flex-end;gap:5px;height:44px;margin-bottom:10px}
 #page-library .lx-empty .lx-eq i{width:6px;border-radius:4px;background:var(--lx-ac);height:var(--h);opacity:.9}
@@ -17107,7 +17154,8 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
 </style>
 <script id="bx-credit-js">
 /* ═══ BAXDEV · SISTEM CREDIT ═══
-   Aturan: 1 credit = 1 audio dipublish, atau 1 sesi tool (Image to Mesh, SkyBox 360, Obfus).
+   Aturan: 1 credit = 1 audio dipublish, 1 sesi SkyBox 360, atau 1 pemakaian Image to Mesh (1 gambar yang diunduh) / Obfus (1 kali Obfuscate).
+   Image to Mesh dan Obfus langsung terbuka tanpa gerbang; credit baru dipotong saat tool dipakai (pesan bx:'charge' dari tool).
    Saldo = granted - used, disimpan di Firebase: credits/<robloxId> = { granted, used }.
    Owner menambah "granted" setelah pembayaran dicek. Owner rank tidak memakai credit. */
 (function () {
@@ -17122,7 +17170,19 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
   function readLocal() { try { var v = JSON.parse(localStorage.getItem(LS) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
   function writeLocal() { var r = rid(); if (!r) return; var all = readLocal(); all[r] = { granted: C.granted, used: C.used, t: Date.now() }; try { localStorage.setItem(LS, JSON.stringify(all)); } catch (e) {} }
   function loadLocal() { var r = rid(), e = readLocal()[r]; C.rid = r; C.granted = e ? Number(e.granted) || 0 : 0; C.used = e ? Number(e.used) || 0 : 0; }
-  function balance() { return owner() ? Infinity : Math.max(0, C.granted - C.used); }
+  /* Jatah gratis harian: FREE_DAILY credit per akun Google, reset 00.00 WIB. Server: quota/<uid> = { day, count }. */
+  var FREE_DAILY = 5, LSF = 'baxdev_free_v1', DAY_MS = 86400000, WIB_MS = 25200000;
+  var FR = { uid: '', day: 0, count: 0 };
+  var spendLog = [];
+  var freeChain = Promise.resolve();
+  function wibDay() { return Math.floor((Date.now() + WIB_MS) / DAY_MS); }
+  function guid() { try { return window.BX && window.BX.user ? String(window.BX.user.uid || '') : ''; } catch (e) { return ''; } }
+  function readFree() { try { var v = JSON.parse(localStorage.getItem(LSF) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function writeFree() { if (!FR.uid) return; var all = readFree(); all[FR.uid] = { day: FR.day, count: FR.count }; try { localStorage.setItem(LSF, JSON.stringify(all)); } catch (e) {} }
+  function loadFree() { var u = guid(), d = wibDay(), e = u ? readFree()[u] : null; FR.uid = u; FR.day = d; FR.count = e && e.day === d ? Number(e.count) || 0 : 0; }
+  function freeLeft() { if (FR.day !== wibDay() || FR.uid !== guid()) loadFree(); return Math.max(0, FREE_DAILY - FR.count); }
+  function paidLeft() { return Math.max(0, C.granted - C.used); }
+  function balance() { return owner() ? Infinity : paidLeft() + freeLeft(); }
   function fmt(n) { return n === Infinity ? '∞' : String(n); }
   window.bxCredit = { balance: balance, cost: COST };
 
@@ -17134,7 +17194,33 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
       await fetch(base + '/credits/' + encodeURIComponent(r) + '/used.json?auth=' + encodeURIComponent(t), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(C.used) });
     } catch (e) {}
   }
+  async function doPushFree() {
+    var base = fbDbUrl(), u = guid(); if (!base || !u) return;
+    var t = await token(); if (!t) return;
+    var url = base + '/quota/' + encodeURIComponent(u) + '.json?auth=' + encodeURIComponent(t);
+    for (var i = 0; i < FREE_DAILY + 2; i++) {
+      var d = wibDay(), g = await fetch(url, { cache: 'no-store' }); if (!g.ok) return;
+      var rec = await g.json(), srv = rec && rec.day === d ? Number(rec.count) || 0 : 0;
+      if (FR.count <= srv) return;
+      var w = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ day: d, count: srv + 1 }) });
+      if (!w.ok) return;
+    }
+  }
+  function pushFree() { freeChain = freeChain.then(doPushFree).catch(function () {}); return freeChain; }
+  async function syncFree() {
+    var base = fbDbUrl(), u = guid(); if (!base || !u) return;
+    try {
+      var t = await token(); if (!t) return;
+      var res = await fetch(base + '/quota/' + encodeURIComponent(u) + '.json?auth=' + encodeURIComponent(t), { cache: 'no-store' });
+      if (!res.ok) return;
+      var v = await res.json(), d = wibDay(), srv = v && v.day === d ? Number(v.count) || 0 : 0;
+      freeLeft();
+      if (FR.count > srv) pushFree(); else FR.count = srv;
+      writeFree();
+    } catch (e) {}
+  }
   async function syncCredits() {
+    await syncFree();
     var base = fbDbUrl(), r = rid();
     if (C.rid !== r) loadLocal();
     if (base && r) {
@@ -17156,13 +17242,21 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
     n = n || COST;
     if (owner()) return true;
     if (balance() < n) return false;
-    C.used += n; writeLocal(); pushUsed(); refreshAccountState();
+    var f = Math.min(freeLeft(), n), rest = n - f;
+    if (f) { FR.count += f; writeFree(); pushFree(); }
+    if (rest) { C.used += rest; writeLocal(); pushUsed(); }
+    spendLog.push({ free: f, paid: rest });
+    refreshAccountState();
     return true;
   }
+  // Balikkan true kalau credit benar-benar dikembalikan. Jatah gratis yang sudah tercatat di server tidak bisa dikembalikan.
   function refundCredits(n) {
     n = n || COST;
-    if (owner()) return;
-    C.used = Math.max(0, C.used - n); writeLocal(); pushUsed(); refreshAccountState();
+    if (owner()) return true;
+    var e = spendLog.pop();
+    if (e && !e.paid) { refreshAccountState(); return false; }
+    C.used = Math.max(0, C.used - (e ? e.paid : n)); writeLocal(); pushUsed(); refreshAccountState();
+    return true;
   }
   window.spendCredits = spendCredits;
   window.syncCredits = syncCredits;
@@ -17180,15 +17274,19 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
   window.currentBatchLimit = function () { return BATCH_MAX; };
   window.queueTierLabel = function () { return 'Batch'; };
   window.bxCreditLabel = function () { return owner() ? 'OWNER' : fmt(balance()) + ' CREDIT'; };
+  window.bxLimitInfo = function () {
+    if (owner()) return { owner: true, total: Infinity, free: FREE_DAILY, freeMax: FREE_DAILY, paid: Infinity };
+    return { owner: false, total: balance(), free: freeLeft(), freeMax: FREE_DAILY, paid: paidLeft() };
+  };
   window.bxCreditRing = function () {
     if (owner()) return { text: '∞', pct: 1 };
-    var bal = balance(), total = Math.max(C.granted, bal, 1);
+    var bal = balance(), total = Math.max(C.granted + FREE_DAILY, bal, 1);
     return { text: String(bal), pct: Math.max(0, Math.min(1, bal / total)) };
   };
   window.updateAccountPlanUI = function () {
     var a = S.account || {}, own = a.tier === 'owner', bal = balance();
     var title = own ? 'Owner' : 'Credit';
-    var usage = own ? 'Owner · semua tools tanpa batas' : (rid() ? bal + ' credit tersisa · 1 credit per tool' : 'Isi Roblox User ID untuk melihat credit');
+    var usage = own ? 'Owner · semua tools tanpa batas' : (rid() ? bal + ' credit tersisa (' + freeLeft() + ' gratis hari ini) · 1 credit per tool' : 'Isi Roblox User ID untuk melihat credit');
     var badge = own ? 'Owner' : fmt(bal) + ' Credit';
     document.body.classList.remove('premium-user', 'plus-user');
     document.body.classList.toggle('owner-user', own);
@@ -17202,6 +17300,7 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
     if ($('acct-plan-usage')) $('acct-plan-usage').textContent = usage;
     var dd = $('dd-plan'); if (dd) { dd.textContent = badge; dd.className = 'profile-badge ' + (own ? 'badge-pro badge-owner' : 'badge-free'); }
     var cv = $('lx-credit-val'); if (cv) cv.textContent = fmt(bal);
+    if (window.bxLimitSync) window.bxLimitSync();
     if (window.bxRoleSync) window.bxRoleSync();
     try { syncBrowserTheme(); } catch (e) {}
     if (typeof syncThemeLock === 'function') syncThemeLock();
@@ -17225,7 +17324,28 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
   };
 
   /* ---------- tools: 1 credit per sesi ---------- */
-  window.bxToolPaid = function (name) { if (owner()) return true; var t = toolPaid[name]; return !!(t && t > Date.now()); };
+  /* Image to Mesh dan Obfus: buka langsung, credit dipotong saat tool dipakai (lihat listener bx:'charge' di bawah). */
+  var FREE_OPEN = { mesh: true, obfus: true };
+  window.bxToolPaid = function (name) { if (owner() || FREE_OPEN[name]) return true; var t = toolPaid[name]; return !!(t && t > Date.now()); };
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || typeof d !== 'object' || d.bx !== 'charge' || typeof d.id !== 'string') return;
+    var name = null;
+    Object.keys(FREE_OPEN).forEach(function (n) { var st = toolState[n]; if (st && st.frame && st.frame.contentWindow === e.source) name = n; });
+    if (!name) return;
+    var reply = function (ok, message) { try { e.source.postMessage({ bx: 'charge', id: d.id, ok: !!ok, message: message || '' }, '*'); } catch (x) {} };
+    if (!(window.BX && window.BX.user)) { toast('Login Google dulu untuk memakai ' + TOOLS[name].title, 'error'); return reply(false, 'Login Google dulu.'); }
+    if (!rid()) { toast('Isi Roblox User ID di Pengaturan dulu supaya credit tercatat', 'error'); return reply(false, 'Isi Roblox User ID di Pengaturan dulu.'); }
+    if (owner()) return reply(true);
+    if (balance() < COST) {
+      toast('Credit habis. Top up dulu untuk memakai ' + TOOLS[name].title + '.', 'error');
+      try { openSubscriptionModal(); } catch (x) {}
+      return reply(false, 'Credit tidak cukup. Top up dulu.');
+    }
+    spendCredits(COST);
+    toast('1 credit terpakai · sisa ' + fmt(balance()), 'info');
+    reply(true);
+  });
   function renderToolGate(name) {
     var bal = balance(), ok = bal >= COST, mins = TOOL_TTL / 60000;
     toolCard(name, 'CREDIT', '<div class="bx-gate"><div class="bx-gate-cost"><b>1</b><span>credit<br>per sesi</span></div>' +
@@ -17233,9 +17353,12 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
       (ok ? '<button class="btn btn-primary" type="button" onclick="bxToolStart(\'' + name + '\')">Pakai 1 Credit</button>'
           : '<button class="btn btn-primary" type="button" onclick="openSubscriptionModal()">Top Up Credit</button>') + '</div>');
   }
-  window.bxToolStart = function (name) {
+  window.bxToolStart = async function (name) {
     if (!owner() && !spendCredits(COST)) { toast('Credit tidak cukup', 'error'); renderToolGate(name); return; }
     toolPaid[name] = Date.now() + TOOL_TTL; lastCharged[name] = !owner();
+    // Jatah gratis harus sudah tercatat di server sebelum tool dimuat (server memeriksanya).
+    var top = spendLog[spendLog.length - 1];
+    if (!owner() && top && top.free) { try { await freeChain; } catch (e) {} }
     toolLoad(name);
   };
   window.toolOpen = function (name) {
@@ -17254,7 +17377,11 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
   window.toolLoad = async function (name) {
     await _tl.apply(this, arguments);
     var st = toolState[name];
-    if ((!st || !st.frame) && lastCharged[name]) { lastCharged[name] = false; toolPaid[name] = 0; refundCredits(COST); toast('Tool gagal dimuat, credit dikembalikan', 'info'); }
+    if ((!st || !st.frame) && lastCharged[name]) {
+      lastCharged[name] = false; toolPaid[name] = 0;
+      if (refundCredits(COST)) toast('Tool gagal dimuat, credit dikembalikan', 'info');
+      else { toolPaid[name] = Date.now() + TOOL_TTL; toast('Tool gagal dimuat. Sesimu tetap aktif, coba buka lagi tanpa biaya.', 'info'); }
+    }
     else if (st && st.frame) lastCharged[name] = false;
   };
 
@@ -17272,7 +17399,7 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
     var plans = PAYMENT.plans.filter(function (p) { return p.tier === 'credit'; });
     var base = plans.length ? plans[0].price / (plans[0].credits || plans[0].days) : 0;
     document.getElementById('payment-body').innerHTML =
-      '<div class="bx-credit-head"><div><span>Credit kamu</span><br><b>' + fmt(bal) + '</b></div><span>1 credit = 1 audio<br>atau 1 sesi tool</span></div>' +
+      '<div class="bx-credit-head"><div><span>Credit kamu</span><br><b>' + fmt(bal) + '</b></div><span>1 credit = 1 audio<br>atau 1 pemakaian tool</span></div>' +
       '<div class="field-label">Pilih paket</div>' +
       '<div class="plan-options" style="margin-bottom:16px">' + plans.map(function (p) {
         var n = p.credits || p.days, per = Math.round(p.price / n), save = base ? Math.round((1 - per / base) * 100) : 0;
@@ -17296,11 +17423,11 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
     var _crv = window.checkRemoteVip;
     window.checkRemoteVip = async function () { var r = await _crv.apply(this, arguments); syncCredits(); return r; };
   }
-  var lastRid = rid();
-  setInterval(function () { var r = rid(); if (r !== lastRid) { lastRid = r; syncCredits(); } }, 2000);
+  var lastRid = rid(), lastUid = guid();
+  setInterval(function () { var r = rid(), u = guid(); if (r !== lastRid || u !== lastUid) { lastRid = r; lastUid = u; syncCredits(); } }, 2000);
   setInterval(syncCredits, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) syncCredits(); });
-  loadLocal(); refreshAccountState(); syncCredits();
+  loadLocal(); loadFree(); refreshAccountState(); syncCredits();
 })();
 
 /* ═══ LIBRARY v3 ═══ */
@@ -17392,6 +17519,51 @@ html body #page-library > .page-title,html body #page-library > .page-sub{displa
   try { renderLibrary(); } catch (e) {}
 })();
 
+</script>
+
+<style id="bx-limit-css">
+/* Pill limit di header: petir + sisa credit (jatah gratis harian + credit berbayar), di kiri kapsul login */
+.bx-limit{display:inline-flex;align-items:center;gap:7px;height:48px;padding:0 16px 0 13px;border-radius:999px;border:1px solid var(--m-line2,rgba(255,255,255,.27));background:var(--g-fill-hi,rgba(255,255,255,.1));-webkit-backdrop-filter:var(--g-blur,blur(22px));backdrop-filter:var(--g-blur,blur(22px));box-shadow:var(--g-spec,inset 0 1px 0 rgba(255,255,255,.3));color:var(--text,#fff);font:700 14px/1 var(--font,inherit);cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,border-color .2s}
+.bx-limit:hover{border-color:var(--g-line-hi,rgba(255,255,255,.4))}
+.bx-limit:active{transform:scale(.96)}
+.bx-limit:focus-visible{outline:2px solid rgba(255,255,255,.3);outline-offset:3px}
+.bx-limit svg{width:18px;height:18px;flex:none;color:var(--baxdev-lime,#8cfe00);fill:currentColor;stroke:none}
+.bx-limit b{font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.bx-limit.is-empty svg{color:rgba(255,255,255,.4)}
+html:root body #bx-limit.bx-limit{margin-left:auto;border-radius:999px !important;height:48px}
+html body #bx-limit + #bx-acct{margin-left:8px !important}
+@media (max-width:1099px){html body #bx-limit + #bx-acct{max-width:min(44vw,190px)}}
+</style>
+<script id="bx-limit-js">
+(function () {
+  var BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z"/></svg>';
+  var pill = null;
+  function sync() {
+    if (!pill) return;
+    var i = null;
+    try { i = window.bxLimitInfo && window.bxLimitInfo(); } catch (e) {}
+    var n = i ? (i.owner ? '∞' : String(i.total)) : '5';
+    var tip = !i ? 'Jatah gratis 5 credit per hari' : i.owner ? 'Owner · tanpa batas' : 'Gratis hari ini ' + i.free + '/' + i.freeMax + ' · credit berbayar ' + i.paid + '. Ketuk untuk top up.';
+    var b = pill.querySelector('b'); if (b.textContent !== n) b.textContent = n;
+    pill.title = tip; pill.setAttribute('aria-label', 'Sisa limit ' + n + '. ' + tip);
+    pill.classList.toggle('is-empty', !!i && !i.owner && i.total <= 0);
+  }
+  window.bxLimitSync = sync;
+  function build() {
+    var nav = document.getElementById('navbar'), acct = document.getElementById('bx-acct');
+    if (!nav || !acct || document.getElementById('bx-limit')) return;
+    pill = document.createElement('button');
+    pill.type = 'button'; pill.id = 'bx-limit'; pill.className = 'bx-limit';
+    pill.innerHTML = BOLT + '<b>5</b>';
+    pill.style.setProperty('border-radius', '999px', 'important'); // menimpa aturan tema yang specificity-nya sangat tinggi
+    pill.addEventListener('click', function (e) { e.stopPropagation(); try { closeMenu(); } catch (x) {} navigate('shop'); });
+    nav.insertBefore(pill, acct);
+    sync();
+    setInterval(sync, 1500);
+  }
+  function go() { build(); setTimeout(build, 400); setTimeout(build, 1500); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
 </script>
 </body>
 </html>

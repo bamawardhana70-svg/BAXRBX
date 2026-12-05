@@ -363,6 +363,17 @@ export async function requireCredit(request, robloxId, mode, need) {
   const granted = Number(rec && rec.granted) || 0;
   const used = Number(rec && rec.used) || 0;
   const enough = mode === "granted" ? granted > 0 : granted - used >= (need || 1);
-  if (!enough) return deny(403, "credit_required", "Credit tidak cukup. Top up credit dulu.");
-  return null;
+  if (enough) return null;
+  // Jatah gratis harian (quota/<uid>, FREE_DAILY_LIMIT per hari WIB): dipakai kalau saldo credit berbayar tidak cukup.
+  //  - balance: sisa jatah gratis harus >= need.
+  //  - granted: akun sudah memakai jatah gratis hari ini (halaman memotongnya sebelum tool dimuat).
+  try {
+    const user = await verifyIdToken(m[1], FIREBASE_PROJECT_ID);
+    if (user) {
+      const q = await readQuota(user.uid, m[1]);
+      const freeOk = mode === "granted" ? q.used >= 1 : FREE_DAILY_LIMIT - q.used >= (need || 1);
+      if (freeOk) return null;
+    }
+  } catch { /* gagal baca kuota = anggap tidak ada jatah gratis */ }
+  return deny(403, "credit_required", "Credit tidak cukup. Jatah gratis harian habis, top up credit dulu.");
 }

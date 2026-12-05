@@ -10,19 +10,20 @@ export default `<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000'/%3E%3Cpath d='M32 10 54 32 32 54 10 32Z' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M17.5 26.5 37.5 46.5M24.5 19.5 44.5 39.5M17.5 37.5 37.5 17.5M24.5 44.5 44.5 24.5' stroke='%23fff' stroke-opacity='.6' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg1:#000;--bg2:#101010;
-  --glass:rgba(255,255,255,.07);--glass-hi:rgba(255,255,255,.16);
-  --rim-hi:rgba(255,255,255,.6);--rim-lo:rgba(255,255,255,.14);
-  --ink:#fff;--ink-2:rgba(255,255,255,.74);--track:rgba(255,255,255,.17);
-  --accent:#fff;--accent-ink:#000;
-  --orb1:#a8a8a8;--orb2:#707070;--orb3:#c4c4c4;--orb4:#4c4c4c;
+  --bg1:#030b07;--bg2:#0a1a10;
+  --glass:rgba(190,255,215,.07);--glass-hi:rgba(190,255,215,.16);
+  --rim-hi:rgba(190,255,215,.6);--rim-lo:rgba(190,255,215,.16);
+  --ink:#effff5;--ink-2:rgba(190,255,215,.74);--track:rgba(190,255,215,.17);
+  --accent:#5fe0a0;--accent-ink:#03140a;
+  --orb1:#5fe0a0;--orb2:#22a05a;--orb3:#beffd7;--orb4:#11522d;
   --lift:0 26px 64px rgba(0,0,0,.5);--well:rgba(0,0,0,.4);
 }
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:transparent}
-body{margin:0;min-height:100vh;min-height:100dvh;overflow-x:hidden;background:transparent;color:var(--ink);
+html.autoh,html.autoh body{overflow:hidden}
+body{margin:0;overflow-x:hidden;background:transparent;color:var(--ink);
   font:15px/1.5 "SF Pro Display","SF Pro Text",-apple-system,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
 body::before{display:none}
 @keyframes drift{from{transform:translate3d(-2%,-1%,0) rotate(0)}to{transform:translate3d(3%,2%,0) rotate(9deg)}}
@@ -64,7 +65,7 @@ h1{margin:14px 0 8px;font-size:clamp(34px,6vw,56px);font-weight:300;letter-spaci
 .model3d-file-meta{display:block;margin-top:4px;color:var(--ink-2);font-size:12px}
 
 /* preview */
-.model3d-viewport{position:relative;height:clamp(320px,60vh,560px);overflow:hidden;border-radius:24px;touch-action:none;
+.model3d-viewport{position:relative;height:clamp(300px,56vw,520px);overflow:hidden;border-radius:24px;touch-action:none;
   background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.18),transparent 62%),var(--well);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px var(--rim-lo),inset 0 -30px 60px rgba(0,0,0,.12)}
@@ -87,18 +88,18 @@ h1{margin:14px 0 8px;font-size:clamp(34px,6vw,56px);font-weight:300;letter-spaci
 .model3d-control input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;margin:0;background:transparent;cursor:pointer;--fill:50%}
 .model3d-control input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:99px;background:linear-gradient(90deg,var(--accent) var(--fill),var(--track) var(--fill));box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
 .model3d-control input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9.5px;border-radius:50%;border:1px solid rgba(255,255,255,.95);
-  background:radial-gradient(circle at 32% 26%,#fff,rgba(255,255,255,.85) 42%,rgba(255,255,255,.6));box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 -3px 6px rgba(0,0,0,.14);transition:transform .18s}
+  background:radial-gradient(circle at 32% 26%,#eafff2,rgba(255,255,255,.85) 42%,rgba(255,255,255,.6));box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 -3px 6px rgba(0,0,0,.14);transition:transform .18s}
 .model3d-control input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
 .model3d-control input[type=range]::-moz-range-track{height:7px;border-radius:99px;background:var(--track)}
 .model3d-control input[type=range]::-moz-range-progress{height:7px;border-radius:99px;background:var(--accent)}
-.model3d-control input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;border:1px solid #fff;background:radial-gradient(circle at 32% 26%,#fff,rgba(255,255,255,.7));box-shadow:0 5px 14px rgba(0,0,0,.4)}
+.model3d-control input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;border:1px solid #fff;background:radial-gradient(circle at 32% 26%,#eafff2,rgba(255,255,255,.7));box-shadow:0 5px 14px rgba(0,0,0,.4)}
 .model3d-control input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:99px}
 
 .model3d-toggle{display:flex;align-items:flex-start;gap:12px;font-size:14px;font-weight:600;cursor:pointer}
 .model3d-toggle input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:46px;height:28px;margin:0;border-radius:99px;cursor:pointer;
   background:var(--track);box-shadow:inset 0 1px 3px rgba(0,0,0,.3),inset 0 0 0 1px var(--rim-lo);transition:background .25s}
 .model3d-toggle input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
-  background:radial-gradient(circle at 32% 26%,#fff,rgba(255,255,255,.85) 55%,rgba(255,255,255,.62));box-shadow:0 3px 8px rgba(0,0,0,.4);transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .25s}
+  background:radial-gradient(circle at 32% 26%,#eafff2,rgba(255,255,255,.85) 55%,rgba(255,255,255,.62));box-shadow:0 3px 8px rgba(0,0,0,.4);transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .25s}
 .model3d-toggle input[type=checkbox]:checked{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 94%,#fff),color-mix(in srgb,var(--accent) 74%,transparent))}
 .model3d-toggle input[type=checkbox]:checked::after{transform:translateX(18px);background:var(--accent-ink)}
 .model3d-toggle input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -118,7 +119,7 @@ h1{margin:14px 0 8px;font-size:clamp(34px,6vw,56px);font-weight:300;letter-spaci
   box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.3),0 10px 26px rgba(0,0,0,.28)}
 .model3d-new{margin-top:14px}
 .model3d-export-note{margin:0;color:var(--ink-2);font-size:12px;line-height:1.55}
-@media(max-width:520px){.model3d-export .btn{flex:1 1 100%}.model3d-viewport{height:clamp(280px,56vh,420px)}}
+@media(max-width:520px){.model3d-export .btn{flex:1 1 100%}.model3d-viewport{height:clamp(260px,80vw,400px)}}
 
 .model3d-target button{font-size:12px;padding-inline:4px}
 .opt-meter{display:grid;gap:8px;padding:14px;border-radius:20px;background:var(--well);box-shadow:inset 0 1px 3px rgba(0,0,0,.2),inset 0 0 0 1px var(--rim-lo)}
@@ -234,7 +235,7 @@ h1{margin:14px 0 8px;font-size:clamp(34px,6vw,56px);font-weight:300;letter-spaci
 
   <section class="card" aria-labelledby="t-export">
     <h2 id="t-export">Ekspor</h2>
-    <p class="card-sub">Tersedia setelah mesh selesai dibuat.</p>
+    <p class="card-sub">Tersedia setelah mesh selesai dibuat. 1 credit terpakai saat unduhan pertama tiap gambar; glTF dan OBJ dari gambar yang sama tidak dipotong lagi.</p>
     <div class="model3d-export" id="model3d-export" hidden>
       <button type="button" class="btn btn-primary" onclick="exportModel3DGLTF()">Unduh glTF</button>
       <button type="button" class="btn" onclick="exportModel3DOBJ()">Unduh OBJ</button>
@@ -743,16 +744,32 @@ function createModel3DGLTF() {
   const gltf={asset:{version:'2.0',generator:'Luma Studio 3D Maker'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,name:base}],meshes:[{name:base,primitives}],materials:model3dOpt.on?[material('White mesh')]:[material('White front and back'),material('White sides')],buffers:[{uri:\`\${base}.bin\`,byteLength}],bufferViews,accessors};
   return {base,json:JSON.stringify(gltf),binary};
 }
-function exportModel3DGLTF() {
+const bxPend={};let bxSeq=0;
+function bxCharge(){
+ if(window.parent===window) return Promise.resolve({ok:false,message:'Tool ini hanya bisa dipakai lewat situs BAXDEV.'});
+ return new Promise(res=>{const id='c'+(++bxSeq);bxPend[id]=res;parent.postMessage({bx:'charge',id},'*');setTimeout(()=>{if(bxPend[id]){delete bxPend[id];res({ok:false,message:'Tidak ada jawaban dari halaman. Muat ulang halaman.'})}},20000)});
+}
+addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.bx==='charge'&&bxPend[e.data.id]){const f=bxPend[e.data.id];delete bxPend[e.data.id];f({ok:!!e.data.ok,message:String(e.data.message||'')})}});
+let model3dPaid=null;
+async function model3DPay(){
+ if(model3dPaid&&model3dPaid===model3dFile) return true;
+ setModel3DStatus('Memeriksa credit...');
+ const r=await bxCharge();
+ if(!r.ok){setModel3DStatus(r.message||'Credit tidak cukup. Top up dulu untuk mengunduh mesh.','error');return false}
+ model3dPaid=model3dFile;return true;
+}
+async function exportModel3DGLTF() {
   try {
     const output=createModel3DGLTF();
+    if(!(await model3DPay())) return;
     downloadModel3DFile(new Blob([output.json],{type:'model/gltf+json'}),\`\${output.base}.gltf\`);
     downloadModel3DFile(new Blob([output.binary],{type:'application/octet-stream'}),\`\${output.base}.bin\`);
     setModel3DStatus('glTF putih polos tanpa tekstur dan BIN diunduh. Simpan keduanya dalam satu folder, lalu impor file .gltf.','success');
   } catch(error) { setModel3DStatus(error.message||'Ekspor glTF gagal.','error'); }
 }
-function exportModel3DOBJ() {
+async function exportModel3DOBJ() {
   if(!model3dMeshData){setModel3DStatus('Buat mesh terlebih dahulu.','error');return}
+  if(!(await model3DPay())) return;
   const data=model3dMeshData,vertexCount=data.positions.length/3,lines=['# Luma Studio - extruded image mesh',\`o \${model3DBaseName()}\`];
   for(let i=0;i<data.positions.length;i+=3) lines.push(\`v \${data.positions[i].toFixed(5)} \${data.positions[i+1].toFixed(5)} \${data.positions[i+2].toFixed(5)}\`);
   for(let i=0;i<data.normals.length;i+=3) lines.push(\`vn \${data.normals[i].toFixed(4)} \${data.normals[i+1].toFixed(4)} \${data.normals[i+2].toFixed(4)}\`);
@@ -784,7 +801,7 @@ function resetModel3D() {
   updateModel3DOptimizeUI(0);
   setModel3DStatus('Pilih gambar untuk membuat mesh 3D.');
   syncModel3DActions();
-  window.scrollTo({top:0,behavior:'smooth'});
+  if(window.parent!==window)window.parent.postMessage({bx:'top'},'*');else window.scrollTo({top:0,behavior:'smooth'});
 }
 /* Tema dari halaman induk: warna dasar + palet 3 warna (terang, sedang, gelap). */
 function applyBxTheme(data) {
@@ -832,6 +849,16 @@ updateModel3DOptimizeUI(0);syncModel3DActions();
   document.querySelectorAll('.model3d-control input[type=range]').forEach(el=>{paint(el);el.addEventListener('input',()=>paint(el))});
 })();
 
+
+/* Satu scroll: tinggi iframe mengikuti isi (induk memakai pesan bx:height), jadi hanya halaman utama yang di-scroll. */
+(function(){
+  if(window.parent===window)return;
+  document.documentElement.classList.add('autoh');
+  let last=0;
+  const send=()=>{const h=Math.ceil(document.body.getBoundingClientRect().height);if(h&&h!==last){last=h;window.parent.postMessage({bx:'height',h:h},'*')}};
+  new ResizeObserver(send).observe(document.body);
+  addEventListener('load',send);send();
+})();
 </script>
 </body>
 </html>

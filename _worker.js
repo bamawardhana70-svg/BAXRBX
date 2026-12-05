@@ -367,8 +367,19 @@ async function requireCredit(request, robloxId, mode, need) {
   const granted = Number(rec && rec.granted) || 0;
   const used = Number(rec && rec.used) || 0;
   const enough = mode === "granted" ? granted > 0 : granted - used >= (need || 1);
-  if (!enough) return deny(403, "credit_required", "Credit tidak cukup. Top up credit dulu.");
-  return null;
+  if (enough) return null;
+  // Jatah gratis harian (quota/<uid>, FREE_DAILY_LIMIT per hari WIB): dipakai kalau saldo credit berbayar tidak cukup.
+  //  - balance: sisa jatah gratis harus >= need.
+  //  - granted: akun sudah memakai jatah gratis hari ini (halaman memotongnya sebelum tool dimuat).
+  try {
+    const user = await verifyIdToken(m[1], FIREBASE_PROJECT_ID);
+    if (user) {
+      const q = await readQuota(user.uid, m[1]);
+      const freeOk = mode === "granted" ? q.used >= 1 : FREE_DAILY_LIMIT - q.used >= (need || 1);
+      if (freeOk) return null;
+    }
+  } catch { /* gagal baca kuota = anggap tidak ada jatah gratis */ }
+  return deny(403, "credit_required", "Credit tidak cukup. Jatah gratis harian habis, top up credit dulu.");
 }
 
 return { isOwnerBot, POW_ENFORCE, POW_BITS, MAINTENANCE_TEXT, isScheduledMaintenance, OWNER_ROBLOX_ID, isOwnerSession, vipActive, plusActive, verifyIdToken, requireUser, requireVip, requireVipPlus, FREE_DAILY_LIMIT, VIP_PERIOD_MS, VIP_PERIOD_LIMIT, quotaBegin, quotaCommit, userFromRequest, requireCredit };
@@ -611,7 +622,7 @@ h1{margin:14px 0 8px;font-size:clamp(34px,6vw,56px);font-weight:300;letter-spaci
 
   <section class="card" aria-labelledby="t-export">
     <h2 id="t-export">Ekspor</h2>
-    <p class="card-sub">Tersedia setelah mesh selesai dibuat.</p>
+    <p class="card-sub">Tersedia setelah mesh selesai dibuat. 1 credit terpakai saat unduhan pertama tiap gambar; glTF dan OBJ dari gambar yang sama tidak dipotong lagi.</p>
     <div class="model3d-export" id="model3d-export" hidden>
       <button type="button" class="btn btn-primary" onclick="exportModel3DGLTF()">Unduh glTF</button>
       <button type="button" class="btn" onclick="exportModel3DOBJ()">Unduh OBJ</button>
@@ -1120,16 +1131,32 @@ function createModel3DGLTF() {
   const gltf={asset:{version:'2.0',generator:'Luma Studio 3D Maker'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,name:base}],meshes:[{name:base,primitives}],materials:model3dOpt.on?[material('White mesh')]:[material('White front and back'),material('White sides')],buffers:[{uri:\`\${base}.bin\`,byteLength}],bufferViews,accessors};
   return {base,json:JSON.stringify(gltf),binary};
 }
-function exportModel3DGLTF() {
+const bxPend={};let bxSeq=0;
+function bxCharge(){
+ if(window.parent===window) return Promise.resolve({ok:false,message:'Tool ini hanya bisa dipakai lewat situs BAXDEV.'});
+ return new Promise(res=>{const id='c'+(++bxSeq);bxPend[id]=res;parent.postMessage({bx:'charge',id},'*');setTimeout(()=>{if(bxPend[id]){delete bxPend[id];res({ok:false,message:'Tidak ada jawaban dari halaman. Muat ulang halaman.'})}},20000)});
+}
+addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.bx==='charge'&&bxPend[e.data.id]){const f=bxPend[e.data.id];delete bxPend[e.data.id];f({ok:!!e.data.ok,message:String(e.data.message||'')})}});
+let model3dPaid=null;
+async function model3DPay(){
+ if(model3dPaid&&model3dPaid===model3dFile) return true;
+ setModel3DStatus('Memeriksa credit...');
+ const r=await bxCharge();
+ if(!r.ok){setModel3DStatus(r.message||'Credit tidak cukup. Top up dulu untuk mengunduh mesh.','error');return false}
+ model3dPaid=model3dFile;return true;
+}
+async function exportModel3DGLTF() {
   try {
     const output=createModel3DGLTF();
+    if(!(await model3DPay())) return;
     downloadModel3DFile(new Blob([output.json],{type:'model/gltf+json'}),\`\${output.base}.gltf\`);
     downloadModel3DFile(new Blob([output.binary],{type:'application/octet-stream'}),\`\${output.base}.bin\`);
     setModel3DStatus('glTF putih polos tanpa tekstur dan BIN diunduh. Simpan keduanya dalam satu folder, lalu impor file .gltf.','success');
   } catch(error) { setModel3DStatus(error.message||'Ekspor glTF gagal.','error'); }
 }
-function exportModel3DOBJ() {
+async function exportModel3DOBJ() {
   if(!model3dMeshData){setModel3DStatus('Buat mesh terlebih dahulu.','error');return}
+  if(!(await model3DPay())) return;
   const data=model3dMeshData,vertexCount=data.positions.length/3,lines=['# Luma Studio - extruded image mesh',\`o \${model3DBaseName()}\`];
   for(let i=0;i<data.positions.length;i+=3) lines.push(\`v \${data.positions[i].toFixed(5)} \${data.positions[i+1].toFixed(5)} \${data.positions[i+2].toFixed(5)}\`);
   for(let i=0;i<data.normals.length;i+=3) lines.push(\`vn \${data.normals[i].toFixed(4)} \${data.normals[i+1].toFixed(4)} \${data.normals[i+2].toFixed(4)}\`);
@@ -1229,7 +1256,7 @@ const __default = String.raw`<!doctype html>
 *{box-sizing:border-box}html{background:transparent}body{margin:0;padding:4px 2px 24px;font:14px/1.5 system-ui,sans-serif;color:var(--text);background:transparent}html.autoh body{overflow:hidden}
 .wrap{max-width:980px;margin:auto}.kicker{font-size:11px;letter-spacing:.16em;color:var(--btn);font-weight:800}h1{font-size:clamp(25px,5vw,36px);margin:5px 0}p{color:var(--muted);margin:4px 0 18px}.panel{border:1px solid var(--line);background:var(--g1);border-radius:18px;padding:16px;margin-top:14px}label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-height:260px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.15);color:var(--text);padding:13px;font:12px/1.55 ui-monospace,monospace;outline:none}textarea:focus{border-color:var(--btn)}.out{min-height:240px}button{border:0;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer;background:var(--btn);color:var(--btn-ink);margin:8px 7px 0 0}button.secondary{background:var(--g1);color:var(--text);border:1px solid var(--line)}.hint{font-size:12px;color:var(--muted)}#status{font-size:12px;color:var(--btn);margin-top:9px}
 </style></head><body><main class="wrap"><div class="kicker">BAXDEV / LUA TOOLS</div><h1>Obfus Lua</h1><p>Samarkan nama variabel lokal dan rapikan kode Lua/Luau Roblox. Jalankan hasilnya di lingkungan uji terlebih dahulu.</p>
-<section class="panel"><label for="src">Kode Lua / Luau</label><textarea id="src" spellcheck="false" placeholder="Tempel kode Lua/Luau di sini..."></textarea><button id="run">Obfuscate</button><button class="secondary" id="clear">Bersihkan</button><div class="hint">Mode ringan: tidak mengenkripsi kode. Hindari kode yang memakai nama lokal secara dinamis atau bergantung pada debug.getlocal.</div></section>
+<section class="panel"><label for="src">Kode Lua / Luau</label><textarea id="src" spellcheck="false" placeholder="Tempel kode Lua/Luau di sini..."></textarea><button id="run">Obfuscate</button><button class="secondary" id="clear">Bersihkan</button><div class="hint">1 credit terpakai setiap kali Obfuscate berhasil dijalankan. Mode ringan: tidak mengenkripsi kode. Hindari kode yang memakai nama lokal secara dinamis atau bergantung pada debug.getlocal.</div></section>
 <section class="panel"><label for="out">Hasil obfuscation</label><textarea id="out" class="out" spellcheck="false" readonly placeholder="Hasil akan muncul di sini..."></textarea><button id="copy">Salin hasil</button><div id="status" role="status"></div></section></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -1286,7 +1313,24 @@ function obfuscate(code){
  }
  return result;
 }
-$('run').onclick=()=>{try{$('out').value=obfuscate($('src').value);$('status').textContent='Selesai. Uji hasil di Roblox Studio.'}catch(e){$('status').textContent=e.message}};
+const bxPend={};let bxSeq=0;
+function bxCharge(){
+ if(window.parent===window) return Promise.resolve({ok:false,message:'Tool ini hanya bisa dipakai lewat situs BAXDEV.'});
+ return new Promise(res=>{const id='c'+(++bxSeq);bxPend[id]=res;parent.postMessage({bx:'charge',id},'*');setTimeout(()=>{if(bxPend[id]){delete bxPend[id];res({ok:false,message:'Tidak ada jawaban dari halaman. Muat ulang halaman.'})}},20000)});
+}
+addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.bx==='charge'&&bxPend[e.data.id]){const f=bxPend[e.data.id];delete bxPend[e.data.id];f({ok:!!e.data.ok,message:String(e.data.message||'')})}});
+let busy=false;
+$('run').onclick=async()=>{
+ if(busy)return;
+ let result;
+ try{result=obfuscate($('src').value)}catch(e){$('status').textContent=e.message;return}
+ busy=true;$('status').textContent='Memeriksa credit...';
+ try{
+  const r=await bxCharge();
+  if(!r.ok){$('status').textContent=r.message||'Credit tidak cukup. Top up dulu untuk memakai Obfus.';return}
+  $('out').value=result;$('status').textContent='Selesai (1 credit terpakai). Uji hasil di Roblox Studio.';
+ }finally{busy=false}
+};
 $('clear').onclick=()=>{$('src').value='';$('out').value='';$('status').textContent=''};
 $('copy').onclick=async()=>{const v=$('out').value;if(!v){$('status').textContent='Belum ada hasil.';return}try{await navigator.clipboard.writeText(v);$('status').textContent='Hasil disalin.'}catch(e){$('out').select();document.execCommand('copy');$('status').textContent='Hasil disalin.'}};
 function applyBxTheme(data){if(!data||!/^#[0-9a-fA-F]{6}$/.test(data.bg)||!Array.isArray(data.p)||data.p.length!==3)return;const p=data.p.map(c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null);if(p.some(c=>!c))return;const rgb=c=>'rgb('+c.join(',')+')',rgba=(c,a)=>'rgba('+c.join(',')+','+a+')',r=document.documentElement.style,l=p[0];r.setProperty('--bg',data.bg);r.setProperty('--text',rgb(l));r.setProperty('--muted',rgba(l,.64));r.setProperty('--line',rgba(l,.17));r.setProperty('--g1',rgba(l,.08));r.setProperty('--btn',rgb(l));r.setProperty('--btn-ink',data.bg);r.setProperty('--blob',rgba(p[1],.26));if(data.scheme==='light'||data.scheme==='dark')r.setProperty('color-scheme',data.scheme)}
@@ -3615,9 +3659,12 @@ async function onRequestGet({ request }) {
   const html = Object.prototype.hasOwnProperty.call(TOOLS, url.searchParams.get("name")) ? TOOLS[url.searchParams.get("name")] : null;
   if (!html) return json({ ok: false, message: "Tool tidak ditemukan." }, 404);
 
-  // Tool dibayar pakai credit (1 credit per sesi, dipotong halaman). Server memastikan akun ini pernah punya credit / owner.
-  const gate = await requireCredit(request, url.searchParams.get("rid"), "granted");
-  if (gate) return gate;
+  // Mesh dan Obfus langsung terbuka (cukup login). Credit dipotong halaman hanya saat tool benar-benar dipakai.
+  // SkyBox 360 masih 1 credit per sesi, jadi server memastikan akun ini pernah punya credit / owner.
+  if (url.searchParams.get("name") === "skybox") {
+    const gate = await requireCredit(request, url.searchParams.get("rid"), "granted");
+    if (gate) return gate;
+  }
 
   return new Response(html, {
     headers: {
@@ -3926,6 +3973,58 @@ function json(obj, status) {
 return { onRequestPost, onRequestGet };
 })();
 
+const M_tg_file = (() => {
+const { requireUser, isOwnerBot } = M_auth;
+
+// Cloudflare Pages Function — POST /api/tg-file   body JSON: { token, path }
+//
+// Unduhan file Telegram (api.telegram.org/file/bot<token>/<path>) tidak mengirim header CORS, jadi browser owner
+// sering gagal mengambilnya langsung ("Gagal mengunduh file dari Telegram"). Bot Telegram di panel /owner memanggil
+// endpoint ini sebagai jalur cadangan: server mengambil file lalu meneruskannya apa adanya.
+// Hanya untuk bot owner (header X-BX-Bot + token Firebase owner). Host tujuan dikunci ke api.telegram.org.
+
+async function onRequestPost({ request }) {
+  const denied = await requireUser(request);
+  if (denied) return denied;
+  if (!(await isOwnerBot(request))) return json({ ok: false, message: "Endpoint ini hanya untuk bot owner." }, 403);
+
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, message: "Body harus JSON." }, 400); }
+  const token = String((body && body.token) || "");
+  const path = String((body && body.path) || "");
+  if (!/^\d{5,}:[A-Za-z0-9_-]{30,}$/.test(token)) return json({ ok: false, message: "Token bot tidak valid." }, 400);
+  if (!/^[A-Za-z0-9_\-./]{1,300}$/.test(path) || path.indexOf("..") > -1 || path.charAt(0) === "/") {
+    return json({ ok: false, message: "Path file Telegram tidak valid." }, 400);
+  }
+
+  let res;
+  try {
+    res = await fetch("https://api.telegram.org/file/bot" + token + "/" + path, { cache: "no-store" });
+  } catch {
+    return json({ ok: false, message: "Server tidak bisa menghubungi Telegram. Coba lagi." }, 502);
+  }
+  if (!res.ok) return json({ ok: false, message: "Telegram menolak unduhan file (HTTP " + res.status + ")." }, 502);
+  if (Number(res.headers.get("content-length") || 0) > 20 * 1048576) return json({ ok: false, message: "File melebihi 20 MB." }, 413);
+
+  return new Response(res.body, {
+    headers: { "content-type": "application/octet-stream", "cache-control": "no-store", "x-content-type-options": "nosniff" }
+  });
+}
+
+async function onRequestGet() {
+  return json({ ok: false, message: "Gunakan POST." }, 405);
+}
+
+function json(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: { "content-type": "application/json", "cache-control": "no-store" }
+  });
+}
+
+return { onRequestPost, onRequestGet };
+})();
+
 const API = {
   "geo": M_geo,
   "image-upscale": M_image_upscale,
@@ -3937,6 +4036,7 @@ const API = {
   "roblox-resolve": M_roblox_resolve,
   "roblox-test": M_roblox_test,
   "roblox-upload": M_roblox_upload,
+  "tg-file": M_tg_file,
   "tiktok-download": M_tiktok_download,
   "tool": M_tool,
   "youtube-download": M_youtube_download,

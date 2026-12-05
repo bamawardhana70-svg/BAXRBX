@@ -1,9 +1,8 @@
-// owner-bot.js: Bot Telegram untuk panel owner (/owner, menu "Bot Telegram").
+// owner-bot.js: Bot Telegram untuk panel owner (/owner, menu "Bot Telegram"). Fitur: audio YouTube (link) dan obfuscator Lua.
 // Seluruhnya jalan di browser owner: Telegram diambil lewat long polling (getUpdates), pengaturan dan data
 // tersimpan di localStorage browser ini. Tidak ada server, VPS, atau webhook tambahan.
 // Upload ke Roblox memakai endpoint situs sendiri (/api/roblox-upload) karena Roblox Open Cloud menolak
 // panggilan langsung dari browser (CORS). Header X-BX-Bot + token owner membuat gerbang credit dilewati.
-const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js";
 const KEY = "bxbot.v1";
 const LOCK = "bxbot.lock";
 const DAY_MS = 86400000, WIB_MS = 7 * 3600e3;
@@ -15,17 +14,18 @@ const clamp = (n, a, b, d) => { n = Number(n); return Number.isFinite(n) ? Math.
 
 /* ───────────── Data lokal ───────────── */
 const DEF_CFG = {
-  token: "", open: true, musicPerDay: 3, meshPerDay: 5, totalPerDay: 300, cooldown: 20, maxMb: 15, blastMax: 10,
+  token: "", open: true, musicPerDay: 3, obfusPerDay: 10, totalPerDay: 300, cooldown: 20, maxMb: 15, blastMax: 10,
   ownerIds: "", autoStart: false, keepAwake: true, welcome: "",
-  mesh: { depth: 1, size: 6, smooth: 1.6, target: 10000, removeBg: true, tol: 48 }
+  photoUrl: "", photoId: ""   // foto yang ikut di setiap pesan bot: link https, atau file_id Telegram hasil upload dari panel owner
 };
 function loadState() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { s = null; }
   s = s && typeof s === "object" ? s : {};
-  s.cfg = Object.assign({}, DEF_CFG, s.cfg || {}, { mesh: Object.assign({}, DEF_CFG.mesh, (s.cfg && s.cfg.mesh) || {}) });
+  s.cfg = Object.assign({}, DEF_CFG, s.cfg || {});
+  delete s.cfg.mesh; delete s.cfg.meshPerDay;
   s.users = s.users && typeof s.users === "object" ? s.users : {};
-  s.stats = Object.assign({ day: 0, music: 0, mesh: 0, totalMusic: 0, totalMesh: 0 }, s.stats || {});
+  s.stats = Object.assign({ day: 0, music: 0, obfus: 0, totalMusic: 0, totalObfus: 0 }, s.stats || {});
   s.log = Array.isArray(s.log) ? s.log.slice(0, 120) : [];
   s.offset = Number(s.offset) || 0;
   return s;
@@ -68,15 +68,15 @@ function cloudSnapshot() {
 function applyRemote(r) {
   cloudBusy = true;
   try {
-    S.cfg = Object.assign({}, DEF_CFG, r.cfg || {}, { mesh: Object.assign({}, DEF_CFG.mesh, (r.cfg && r.cfg.mesh) || {}) });
+    S.cfg = Object.assign({}, DEF_CFG, r.cfg || {}); delete S.cfg.mesh; delete S.cfg.meshPerDay;
     const users = {};
     for (const id in (r.users || {})) {
       const ru = r.users[id] || {}, lu = S.users[id] || {};
-      users[id] = Object.assign({}, ru, { id: String(id), total: Object.assign({ music: 0, mesh: 0 }, ru.total || {}), hist: Array.isArray(ru.hist) ? ru.hist : [] }, lu.apiKey ? { apiKey: lu.apiKey } : {});
+      users[id] = Object.assign({}, ru, { id: String(id), total: Object.assign({ music: 0, obfus: 0 }, ru.total || {}), hist: Array.isArray(ru.hist) ? ru.hist : [] }, lu.apiKey ? { apiKey: lu.apiKey } : {});
     }
     for (const id in S.users) if (!users[id]) users[id] = S.users[id];   // pengguna yang baru ada di perangkat ini tetap dipertahankan
     S.users = users;
-    if (r.stats && typeof r.stats === "object") S.stats = Object.assign({ day: 0, music: 0, mesh: 0, totalMusic: 0, totalMesh: 0 }, r.stats);
+    if (r.stats && typeof r.stats === "object") S.stats = Object.assign({ day: 0, music: 0, obfus: 0, totalMusic: 0, totalObfus: 0 }, r.stats);
     S.mod = Number(r.updatedAt) || Date.now();
     save(true);
   } finally { cloudBusy = false; }
@@ -260,339 +260,98 @@ async function tg(method, params, signal) {
   }
   return j.result;
 }
-const send = (chat, text, extra) => tg("sendMessage", Object.assign({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }, extra || {}));
-const edit = (chat, id, text, extra) => tg("editMessageText", Object.assign({ chat_id: chat, message_id: id, text, parse_mode: "HTML", disable_web_page_preview: true }, extra || {}));
+/* ───────────── Pesan bot dengan foto ───────────── */
+// Setiap pesan bot memakai foto dari pengaturan owner (cfg.photoId = file_id Telegram hasil upload panel, atau cfg.photoUrl = link https).
+// Caption foto dibatasi 1024 karakter: teks lebih panjang dikirim sebagai foto lalu teks. Kalau foto ditolak Telegram, bot jatuh ke teks biasa.
+const PH = new Set();   // "chat:id" pesan yang berupa foto (edit pakai editMessageCaption)
+const phKey = (c, i) => c + ":" + i;
+function phMark(c, i) { PH.add(phKey(c, i)); if (PH.size > 800) PH.delete(PH.values().next().value); }
+const photoRef = () => String(S.cfg.photoId || S.cfg.photoUrl || "").trim();
+let photoBad = "";
+const CAP_MAX = 1000;
+const visLen = (h) => String(h == null ? "" : h).replace(/<[^>]*>/g, "").replace(/&(?:amp|lt|gt|quot|#39);/g, "x").length;
+const isPhotoErr = (e) => !!e && e.code !== 403 && e.code !== 401 && e.code !== 429 && /photo|image|file identifier|http url|web ?page|wrong file|dimension|failed to get/i.test(String(e.message || ""));
+
+async function send(chat, text, extra) {
+  extra = extra || {};
+  const ref = photoRef();
+  if (ref && ref !== photoBad) {
+    const { disable_web_page_preview, ...pe } = extra;
+    try {
+      if (visLen(text) <= CAP_MAX) {
+        const m = await tg("sendPhoto", Object.assign({ chat_id: chat, photo: ref, caption: text, parse_mode: "HTML" }, pe));
+        phMark(chat, m.message_id);
+        return m;
+      }
+      const p = await tg("sendPhoto", { chat_id: chat, photo: ref });
+      phMark(chat, p.message_id);
+      return await tg("sendMessage", Object.assign({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }, extra));
+    } catch (e) {
+      if (!isPhotoErr(e)) throw e;
+      photoBad = ref;
+      addLog("sistem", "Foto bot ditolak Telegram (" + String(e.message).slice(0, 120) + "). Pesan dikirim tanpa foto. Atur ulang foto di panel.");
+    }
+  }
+  return tg("sendMessage", Object.assign({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }, extra));
+}
+// idOrMsg: message_id, atau objek pesan hasil send() (objek ikut diperbarui kalau pesan terpaksa diganti baru).
+async function edit(chat, idOrMsg, text, extra) {
+  const holder = idOrMsg && typeof idOrMsg === "object" ? idOrMsg : null;
+  const id = holder ? holder.message_id : idOrMsg;
+  extra = extra || {};
+  const asText = () => tg("editMessageText", Object.assign({ chat_id: chat, message_id: id, text, parse_mode: "HTML", disable_web_page_preview: true }, extra));
+  const asCaption = () => { const { disable_web_page_preview, ...pe } = extra; return tg("editMessageCaption", Object.assign({ chat_id: chat, message_id: id, caption: text, parse_mode: "HTML" }, pe)); };
+  if (PH.has(phKey(chat, id))) {
+    if (visLen(text) > CAP_MAX) {   // terlalu panjang untuk caption: ganti dengan pasangan foto + teks
+      tg("deleteMessage", { chat_id: chat, message_id: id }).catch(() => {});
+      PH.delete(phKey(chat, id));
+      const nm = await send(chat, text, extra);
+      if (holder) holder.message_id = nm.message_id;
+      return nm;
+    }
+    try { return await asCaption(); }
+    catch (e) { if (/no caption|no text/i.test(String(e.message || "")) && !/not modified/i.test(String(e.message || ""))) { PH.delete(phKey(chat, id)); return asText(); } throw e; }
+  }
+  try { return await asText(); }
+  catch (e) { if (/no text in the message/i.test(String(e.message || ""))) { phMark(chat, id); return edit(chat, idOrMsg, text, extra); } throw e; }
+}
+// Kirim file (dokumen) lewat multipart. fields: parameter biasa.
+async function tgFile(method, fields, field, blob, filename) {
+  const fd = new FormData();
+  for (const k in fields || {}) { const v = fields[k]; if (v != null) fd.append(k, typeof v === "object" ? JSON.stringify(v) : String(v)); }
+  fd.append(field, blob, filename);
+  const res = await fetch("https://api.telegram.org/bot" + S.cfg.token + "/" + method, { method: "POST", body: fd });
+  const j = await res.json().catch(() => null);
+  if (!j || !j.ok) { const e = new Error((j && j.description) || "HTTP " + res.status); e.code = (j && j.error_code) || res.status; throw e; }
+  return j.result;
+}
+// Unduh file Telegram. Unduhan langsung dari browser sering gagal (api.telegram.org/file tidak mengirim header CORS),
+// jadi kalau gagal, file diambil lewat server situs (/api/tg-file) dan sesudahnya langsung lewat server.
+let tgDirectOk = true;
 async function downloadTg(fileId, maxBytes) {
   const f = await tg("getFile", { file_id: fileId });
   if (!f || !f.file_path) throw new Error("File tidak bisa diambil dari Telegram.");
   if (f.file_size && f.file_size > maxBytes) throw new Error("File melebihi batas " + Math.round(maxBytes / 1048576) + " MB.");
-  let res;
-  try { res = await fetch("https://api.telegram.org/file/bot" + S.cfg.token + "/" + f.file_path); }
-  catch (e) { throw new Error("Gagal mengunduh file dari Telegram. Cek koneksi internet owner."); }
-  if (!res.ok) throw new Error("Telegram menolak unduhan file (HTTP " + res.status + ").");
-  const blob = await res.blob();
+  let blob = null, why = "";
+  if (tgDirectOk) {
+    try {
+      const res = await fetch("https://api.telegram.org/file/bot" + S.cfg.token + "/" + f.file_path);
+      if (res.ok) blob = await res.blob(); else why = "HTTP " + res.status;
+    } catch (e) { why = "diblokir browser"; tgDirectOk = false; }
+  }
+  if (!blob) {
+    let res;
+    try { res = await api("/api/tg-file", { method: "POST", json: { token: S.cfg.token, path: f.file_path } }); }
+    catch (e) { throw new Error("Gagal mengunduh file dari Telegram (" + (why || "langsung gagal") + "; server: " + String((e && e.message) || e).slice(0, 80) + ")."); }
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      throw new Error(j.message || "Gagal mengunduh file dari Telegram (" + (why || "langsung gagal") + "; server HTTP " + res.status + ").");
+    }
+    blob = await res.blob();
+  }
   if (blob.size > maxBytes) throw new Error("File melebihi batas " + Math.round(maxBytes / 1048576) + " MB.");
   if (!blob.size) throw new Error("File kosong.");
   return blob;
-}
-
-/* ───────────── Mesh dari gambar (port dari tool Image to Mesh) ───────────── */
-const MODEL3D_LADDER=[
-  {bevel:null,face:null,tol:0},
-  {bevel:6,face:7,tol:.2},
-  {bevel:4,face:10,tol:.4},
-  {bevel:3,face:14,tol:.7},
-  {bevel:2,face:20,tol:1.1},
-  {bevel:2,face:32,tol:1.6},
-  {bevel:1,face:64,tol:2.4},
-  {bevel:1,face:1e9,tol:3.5},
-  {bevel:0,face:1e9,tol:5}
-];
-function removeModel3DBackground(context,width,height,tolerance) {
-  const image=context.getImageData(0,0,width,height), data=image.data;
-  const corners=[0,(width-1)*4,((height-1)*width)*4,(height*width-1)*4];
-  if(corners.some(offset=>data[offset+3]<245)) return image;
-  const background=[0,0,0];
-  corners.forEach(offset=>{for(let c=0;c<3;c++) background[c]+=data[offset+c]/4});
-  const near=corners.filter(offset=>{
-    const r=data[offset]-background[0],g=data[offset+1]-background[1],b=data[offset+2]-background[2];
-    return Math.sqrt(r*r+g*g+b*b)<=tolerance*1.8;
-  }).length;
-  if(near<3) return image;
-  for(let offset=0;offset<data.length;offset+=4){
-    if(data[offset+3]<245) continue;
-    const r=data[offset]-background[0],g=data[offset+1]-background[1],b=data[offset+2]-background[2];
-    if(Math.sqrt(r*r+g*g+b*b)<=tolerance) data[offset+3]=0;
-  }
-  return image;
-}
-function scanModel3DCanvas(canvas) {
-  const context=canvas.getContext('2d',{willReadFrequently:true});
-  const image=context.getImageData(0,0,canvas.width,canvas.height), data=image.data;
-  let filled=0,boundary=0,minX=canvas.width,minY=canvas.height,maxX=-1,maxY=-1;
-  const isSolid=(x,y)=>x>=0&&y>=0&&x<canvas.width&&y<canvas.height&&data[(y*canvas.width+x)*4+3]>=16;
-  for(let y=0;y<canvas.height;y++) for(let x=0;x<canvas.width;x++) if(isSolid(x,y)){
-    filled++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
-    if(!isSolid(x,y-1)) boundary++;if(!isSolid(x+1,y)) boundary++;
-    if(!isSolid(x,y+1)) boundary++;if(!isSolid(x-1,y)) boundary++;
-  }
-  return {context,image,filled,boundary,triangles:filled*4+boundary*2,minX,minY,maxX,maxY};
-}
-function prepareModel3DGrid(bitmap,removeBg,tolerance,budget) {
-  const maxDimension=budget<=6000?320:budget<=12000?448:640;
-  const scale=Math.min(4,maxDimension/Math.max(bitmap.width,bitmap.height));
-  const source=document.createElement('canvas');
-  source.width=Math.max(1,Math.round(bitmap.width*scale));source.height=Math.max(1,Math.round(bitmap.height*scale));
-  let context=source.getContext('2d',{willReadFrequently:true});
-  context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';context.drawImage(bitmap,0,0,source.width,source.height);
-  if(removeBg) context.putImageData(removeModel3DBackground(context,source.width,source.height,tolerance),0,0);
-  let scan=scanModel3DCanvas(source);
-  if(!scan.filled) throw new Error('Siluet tidak ditemukan. Matikan hapus latar atau pilih gambar lain.');
-  const crop=document.createElement('canvas');
-  crop.width=scan.maxX-scan.minX+1;crop.height=scan.maxY-scan.minY+1;
-  crop.getContext('2d',{willReadFrequently:true}).drawImage(source,scan.minX,scan.minY,crop.width,crop.height,0,0,crop.width,crop.height);
-  const finalCanvas=crop,finalScan=scanModel3DCanvas(finalCanvas);
-  if(!finalScan.filled) throw new Error('Gambar terlalu tipis untuk dibuat sebagai mesh.');
-  const pixels=finalScan.image.data, mask=new Uint8Array(finalCanvas.width*finalCanvas.height);
-  for(let i=0;i<mask.length;i++) mask[i]=pixels[i*4+3]>=16?1:0;
-  return {width:finalCanvas.width,height:finalCanvas.height,pixels,mask,filled:finalScan.filled,triangles:finalScan.triangles};
-}
-function model3DContourArea(points) {
-  let area=0;
-  for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a[0]*b[1]-b[0]*a[1]}
-  return area/2;
-}
-function model3DPointInPolygon(point,polygon) {
-  let inside=false;
-  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
-    const a=polygon[i],b=polygon[j];
-    if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0]) inside=!inside;
-  }
-  return inside;
-}
-function simplifyModel3DContour(points) {
-  return points.filter((point,index)=>{
-    const prev=points[(index+points.length-1)%points.length],next=points[(index+1)%points.length];
-    return Math.abs((point[0]-prev[0])*(next[1]-point[1])-(point[1]-prev[1])*(next[0]-point[0]))>1e-5;
-  });
-}
-function simplifyModel3DClosedContour(points,tolerance) {
-  const clean=simplifyModel3DContour(points);
-  if(clean.length<9) return clean;
-  let split=1,farthest=0;
-  for(let i=1;i<clean.length;i++){
-    const dx=clean[i][0]-clean[0][0],dy=clean[i][1]-clean[0][1],distance=dx*dx+dy*dy;
-    if(distance>farthest){farthest=distance;split=i}
-  }
-  const reduce=contour=>{
-    const keep=new Uint8Array(contour.length),stack=[[0,contour.length-1]],toleranceSquared=tolerance*tolerance;
-    keep[0]=keep[contour.length-1]=1;
-    while(stack.length){
-      const [start,end]=stack.pop(),a=contour[start],b=contour[end];
-      const dx=b[0]-a[0],dy=b[1]-a[1],length=dx*dx+dy*dy;
-      let farIndex=-1,farDistance=toleranceSquared;
-      for(let i=start+1;i<end;i++){
-        const point=contour[i],t=length?Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dy)/length)):0;
-        const px=point[0]-(a[0]+dx*t),py=point[1]-(a[1]+dy*t),distance=px*px+py*py;
-        if(distance>farDistance){farDistance=distance;farIndex=i}
-      }
-      if(farIndex>=0){keep[farIndex]=1;stack.push([start,farIndex],[farIndex,end])}
-    }
-    return contour.filter((point,index)=>keep[index]);
-  };
-  const left=reduce(clean.slice(0,split+1));
-  const right=reduce(clean.slice(split).concat([clean[0]]));
-  const result=left.concat(right.slice(1,-1));
-  return result.length>=4?result:clean;
-}
-function smoothModel3DContour(points,amount,extra=0) {
-  let result=simplifyModel3DContour(points);
-  const iterations=Math.max(1,Math.min(4,Math.round(amount*1.6)));
-  for(let pass=0;pass<iterations;pass++){
-    const next=[];
-    for(let i=0;i<result.length;i++){
-      const a=result[i],b=result[(i+1)%result.length];
-      next.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]);
-    }
-    result=next;
-  }
-  return result.length>=4?simplifyModel3DClosedContour(result,.35+amount*.25+extra):simplifyModel3DContour(points);
-}
-function traceModel3DContours(grid) {
-  const edges=[],outgoing=new Map(),width=grid.width,height=grid.height;
-  const solid=(x,y)=>x>=0&&y>=0&&x<width&&y<height&&grid.mask[y*width+x];
-  const key=(x,y)=>y*(width+1)+x;
-  const add=(x1,y1,x2,y2,direction)=>{
-    const edge={x:x1,y:y1,start:key(x1,y1),end:key(x2,y2),direction,used:false},index=edges.length;
-    edges.push(edge);
-    if(!outgoing.has(edge.start)) outgoing.set(edge.start,[]);
-    outgoing.get(edge.start).push(index);
-  };
-  for(let y=0;y<height;y++) for(let x=0;x<width;x++) if(solid(x,y)){
-    if(!solid(x,y-1)) add(x,y,x+1,y,0);
-    if(!solid(x+1,y)) add(x+1,y,x+1,y+1,1);
-    if(!solid(x,y+1)) add(x+1,y+1,x,y+1,2);
-    if(!solid(x-1,y)) add(x,y+1,x,y,3);
-  }
-  const loops=[];
-  for(let first=0;first<edges.length;first++){
-    if(edges[first].used) continue;
-    const points=[],start=edges[first].start;
-    let current=first,closed=false;
-    for(let guard=0;guard<=edges.length;guard++){
-      const edge=edges[current];if(edge.used) break;
-      edge.used=true;points.push([edge.x,edge.y]);
-      if(edge.end===start){closed=true;break}
-      const candidates=(outgoing.get(edge.end)||[]).filter(index=>!edges[index].used);
-      if(!candidates.length) break;
-      const priority={1:0,0:1,3:2,2:3};
-      candidates.sort((a,b)=>priority[(edges[a].direction-edge.direction+4)%4]-priority[(edges[b].direction-edge.direction+4)%4]);
-      current=candidates[0];
-    }
-    const contour=simplifyModel3DContour(points);
-    const area=contour.length>=4?model3DContourArea(contour):0;
-    if(closed&&contour.length>=4&&Math.abs(area)>.5) loops.push({points:contour,area});
-  }
-  return loops;
-}
-function buildModel3DGeometry(THREE,grid,P,model3dTune) {
-  const loops=traceModel3DContours(grid),outers=loops.filter(loop=>loop.area>0).map(loop=>({...loop,holes:[]}));
-  const holes=loops.filter(loop=>loop.area<0);
-  for(const hole of holes){
-    let parent=null;
-    for(const outer of outers) if(model3DPointInPolygon(hole.points[0],outer.points)&&(!parent||Math.abs(outer.area)<Math.abs(parent.area))) parent=outer;
-    if(parent) parent.holes.push(hole);
-  }
-  if(!outers.length) throw new Error('Tidak dapat menutup kontur gambar. Coba naikkan toleransi latar.');
-  const size=P.size,unit=size/Math.max(grid.width,grid.height);
-  const depth=P.depth,smoothness=P.smooth;
-  const bevelThickness=Math.min(depth*.16,.18),bevelSize=unit*Math.min(1.25,.25+smoothness*.38);
-  const partData=[];
-  let vertexCount=0;
-  const addPath=(path,points)=>{
-    const smoothed=smoothModel3DContour(points,smoothness,model3dTune.tol||0),first=smoothed[0];
-    path.moveTo((first[0]-grid.width/2)*unit,(grid.height/2-first[1])*unit);
-    for(let i=1;i<smoothed.length;i++) path.lineTo((smoothed[i][0]-grid.width/2)*unit,(grid.height/2-smoothed[i][1])*unit);
-    path.closePath();
-  };
-  for(const outer of outers){
-    const shape=new THREE.Shape();addPath(shape,outer.points);
-    for(const hole of outer.holes){const path=new THREE.Path();addPath(path,hole.points);shape.holes.push(path)}
-    const bevelSeg=model3dTune.bevel==null?Math.max(8,Math.round(8+smoothness*4)):model3dTune.bevel,bt=bevelSeg>0?bevelThickness:0;
-    const geometry=new THREE.ExtrudeGeometry(shape,{depth:Math.max(.01,depth-2*bt),steps:1,bevelEnabled:bevelSeg>0,bevelSegments:Math.max(1,bevelSeg),bevelThickness,bevelSize});
-    geometry.translate(0,0,-depth/2+bt);
-    const positions=geometry.attributes.position.array.slice(),normals=geometry.attributes.normal.array.slice();
-    partData.push({positions,normals,groups:geometry.groups.map(group=>({...group,start:group.start+vertexCount}))});
-    vertexCount+=positions.length/3;geometry.dispose();
-  }
-  const positions=new Float32Array(vertexCount*3),normals=new Float32Array(vertexCount*3),groups=[];
-  let offset=0;
-  for(const part of partData){positions.set(part.positions,offset*3);normals.set(part.normals,offset*3);groups.push(...part.groups);offset+=part.positions.length/3}
-  const sideNormalSums=new Map();
-  for(const group of groups) if(group.materialIndex===1) for(let vertex=group.start;vertex<group.start+group.count;vertex++){
-    const offset=vertex*3,key=`${Math.round(positions[offset]*1e5)},${Math.round(positions[offset+1]*1e5)},${Math.round(positions[offset+2]*1e5)}`;
-    const sum=sideNormalSums.get(key)||[0,0,0];
-    sum[0]+=normals[offset];sum[1]+=normals[offset+1];sum[2]+=normals[offset+2];sideNormalSums.set(key,sum);
-  }
-  for(const group of groups) if(group.materialIndex===1) for(let vertex=group.start;vertex<group.start+group.count;vertex++){
-    const offset=vertex*3,key=`${Math.round(positions[offset]*1e5)},${Math.round(positions[offset+1]*1e5)},${Math.round(positions[offset+2]*1e5)}`,sum=sideNormalSums.get(key),length=Math.hypot(sum[0],sum[1],sum[2])||1;
-    normals[offset]=sum[0]/length;normals[offset+1]=sum[1]/length;normals[offset+2]=sum[2]/length;
-  }
-  const densePositions=[],denseNormals=[],denseGroups=[];
-  const faceMaxEdge=model3dTune.face==null?(grid.width>=560?4:grid.width>=380?5:6):model3dTune.face;
-  const readVertex=index=>({position:[positions[index*3],positions[index*3+1],positions[index*3+2]],normal:[normals[index*3],normals[index*3+1],normals[index*3+2]]});
-  const appendVertex=vertex=>{densePositions.push(...vertex.position);denseNormals.push(...vertex.normal)};
-  const middle=(a,b)=>{
-    const normal=a.normal.map((value,index)=>value+b.normal[index]),length=Math.hypot(...normal)||1;
-    return {position:a.position.map((value,index)=>(value+b.position[index])/2),normal:normal.map(value=>value/length)};
-  };
-  const edgeLength=(a,b)=>Math.hypot((a.position[0]-b.position[0])/unit,(a.position[1]-b.position[1])/unit);
-  const subdivide=(a,b,c,depth=0)=>{
-    const ab=edgeLength(a,b),bc=edgeLength(b,c),ca=edgeLength(c,a),longest=Math.max(ab,bc,ca);
-    if(longest<=faceMaxEdge||depth>=12){appendVertex(a);appendVertex(b);appendVertex(c);return}
-    if(ab>=bc&&ab>=ca){const m=middle(a,b);subdivide(a,m,c,depth+1);subdivide(m,b,c,depth+1)}
-    else if(bc>=ca){const m=middle(b,c);subdivide(b,m,a,depth+1);subdivide(m,c,a,depth+1)}
-    else {const m=middle(c,a);subdivide(c,m,b,depth+1);subdivide(m,a,b,depth+1)}
-  };
-  for(const group of groups){
-    const start=densePositions.length/3;
-    for(let vertex=group.start;vertex<group.start+group.count;vertex+=3){
-      const a=readVertex(vertex),b=readVertex(vertex+1),c=readVertex(vertex+2);
-      if(group.materialIndex===0) subdivide(a,b,c);
-      else {appendVertex(a);appendVertex(b);appendVertex(c)}
-    }
-    const count=densePositions.length/3-start;
-    if(count) denseGroups.push({start,count,materialIndex:group.materialIndex});
-  }
-  const finalPositions=new Float32Array(densePositions),finalNormals=new Float32Array(denseNormals),geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.BufferAttribute(finalPositions,3));
-  geometry.setAttribute('normal',new THREE.BufferAttribute(finalNormals,3));
-  denseGroups.forEach(group=>geometry.addGroup(group.start,group.count,group.materialIndex));
-  geometry.computeBoundingSphere();
-  return {geometry,positions:finalPositions,normals:finalNormals,groups:denseGroups};
-}
-function model3DCountTriangles(built) { return built.groups.reduce((sum,group)=>sum+group.count/3,0); }
-let threePromise = null;
-const loadThree = () => (threePromise = threePromise || import(THREE_URL).catch((e) => { threePromise = null; throw new Error("Library 3D tidak bisa dimuat (jsdelivr). Cek koneksi internet owner."); }));
-
-// Cari langkah paling detail yang masih muat di target segitiga (pencarian biner pada tangga kualitas).
-function optimizeMesh(THREE, grid, target, P) {
-  const cache = new Map();
-  const attempt = (step) => {
-    if (!cache.has(step)) { const built = buildModel3DGeometry(THREE, grid, P, MODEL3D_LADDER[step]); cache.set(step, { step, built, triangles: model3DCountTriangles(built) }); }
-    return cache.get(step);
-  };
-  let lo = 0, hi = MODEL3D_LADDER.length - 1, pick = attempt(0), over = false;
-  if (pick.triangles > target) {
-    const last = attempt(hi);
-    if (last.triangles > target) { pick = last; over = true; }
-    else { while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (attempt(mid).triangles <= target) hi = mid; else lo = mid; } pick = attempt(hi); }
-  }
-  for (const e of cache.values()) if (e !== pick) e.built.geometry && e.built.geometry.dispose && e.built.geometry.dispose();
-  return { built: pick.built, triangles: pick.triangles, over };
-}
-
-// GLB (glTF biner) satu file: JSON + BIN. Mesh putih polos satu material, dengan indeks berurutan.
-function buildGLB(built, name) {
-  const pos = built.positions, nor = built.normals, vc = pos.length / 3;
-  const Idx = vc <= 65535 ? Uint16Array : Uint32Array, idxComp = Idx === Uint16Array ? 5123 : 5125;
-  const idx = new Idx(vc);
-  for (let i = 0; i < vc; i++) idx[i] = i;
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < pos.length; i += 3) for (let a = 0; a < 3; a++) { const v = pos[i + a]; if (v < min[a]) min[a] = v; if (v > max[a]) max[a] = v; }
-  const posB = pos.byteLength, norB = nor.byteLength, idxB = idx.byteLength;
-  const binLen = (posB + norB + idxB + 3) & ~3;
-  const bin = new Uint8Array(binLen);
-  bin.set(new Uint8Array(pos.buffer, pos.byteOffset, posB), 0);
-  bin.set(new Uint8Array(nor.buffer, nor.byteOffset, norB), posB);
-  bin.set(new Uint8Array(idx.buffer, idx.byteOffset, idxB), posB + norB);
-  const gltf = {
-    asset: { version: "2.0", generator: "baxdev telegram bot" }, scene: 0, scenes: [{ nodes: [0] }],
-    nodes: [{ mesh: 0, name }],
-    meshes: [{ name, primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material: 0, mode: 4 }] }],
-    materials: [{ name: "White mesh", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1 }, doubleSided: true }],
-    buffers: [{ byteLength: binLen }],
-    bufferViews: [
-      { buffer: 0, byteOffset: 0, byteLength: posB, target: 34962 },
-      { buffer: 0, byteOffset: posB, byteLength: norB, target: 34962 },
-      { buffer: 0, byteOffset: posB + norB, byteLength: idxB, target: 34963 }
-    ],
-    accessors: [
-      { bufferView: 0, componentType: 5126, count: vc, type: "VEC3", min, max },
-      { bufferView: 1, componentType: 5126, count: vc, type: "VEC3" },
-      { bufferView: 2, componentType: idxComp, count: vc, type: "SCALAR", min: [0], max: [vc - 1] }
-    ]
-  };
-  let json = new TextEncoder().encode(JSON.stringify(gltf));
-  const jsonLen = (json.length + 3) & ~3;
-  const jsonPad = new Uint8Array(jsonLen).fill(0x20);
-  jsonPad.set(json);
-  const total = 12 + 8 + jsonLen + 8 + binLen;
-  const out = new ArrayBuffer(total), dv = new DataView(out), u8 = new Uint8Array(out);
-  dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
-  dv.setUint32(12, jsonLen, true); dv.setUint32(16, 0x4e4f534a, true); u8.set(jsonPad, 20);
-  const o = 20 + jsonLen;
-  dv.setUint32(o, binLen, true); dv.setUint32(o + 4, 0x004e4942, true); u8.set(bin, o + 8);
-  return new Blob([out], { type: "model/gltf-binary" });
-}
-
-let meshChain = Promise.resolve();
-const withMeshLock = (fn) => { const run = meshChain.then(fn, fn); meshChain = run.catch(() => {}); return run; };
-
-async function makeMesh(blob, name) {
-  const P = S.cfg.mesh, THREE = await loadThree();
-  let bitmap;
-  try { bitmap = await createImageBitmap(blob); } catch (e) { throw new Error("File gambar tidak bisa dibaca. Pakai PNG atau JPG."); }
-  try {
-    if (bitmap.width > 10000 || bitmap.height > 10000 || bitmap.width * bitmap.height > 40000000) throw new Error("Resolusi gambar terlalu besar (maks 40 megapiksel).");
-    const grid = prepareModel3DGrid(bitmap, !!P.removeBg, clamp(P.tol, 12, 110, 48), 12000);
-    const r = optimizeMesh(THREE, grid, clamp(P.target, 2000, 30000, 10000), { size: clamp(P.size, 2, 12, 6), depth: clamp(P.depth, 0.2, 3.5, 1), smooth: clamp(P.smooth, 0.3, 2.4, 1.6) });
-    const base = String(name || "Mesh").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "Mesh";
-    const glb = buildGLB(r.built, base);
-    r.built.geometry && r.built.geometry.dispose && r.built.geometry.dispose();
-    const unit = clamp(P.size, 2, 12, 6) / Math.max(grid.width, grid.height);
-    return { glb, base, triangles: Math.round(r.triangles), over: r.over, w: grid.width * unit, h: grid.height * unit, d: clamp(P.depth, 0.2, 3.5, 1) };
-  } finally { bitmap.close && bitmap.close(); }
 }
 
 /* ───────────── Upload ke Roblox lewat /api ───────────── */
@@ -634,42 +393,48 @@ async function resolveUsername(name) {
 
 /* ───────────── Limit ───────────── */
 const isOwnerId = (id) => String(S.cfg.ownerIds || "").split(/[\s,]+/).filter(Boolean).indexOf(String(id)) > -1;
-function rollStats() { const d = wibDay(Date.now()); if (S.stats.day !== d) { S.stats.day = d; S.stats.music = 0; S.stats.mesh = 0; } }
-function usageOf(u) { const d = wibDay(Date.now()); if (!u.use || u.use.day !== d) u.use = { day: d, music: 0, mesh: 0 }; return u.use; }
-const limitOf = (kind, u) => (kind === "music" ? clamp(S.cfg.musicPerDay, 0, 100000, 3) : clamp(S.cfg.meshPerDay, 0, 100000, 5)) + (u && u.bonus ? clamp(u.bonus[kind], 0, 100000, 0) : 0);
-function newUser(id) { id = String(id); return S.users[id] || (S.users[id] = { id, name: "Telegram " + id, username: "", regAt: Date.now(), total: { music: 0, mesh: 0 }, banned: false }); }
+function rollStats() { const d = wibDay(Date.now()); if (S.stats.day !== d) { S.stats.day = d; S.stats.music = 0; S.stats.obfus = 0; } }
+function usageOf(u) {
+  const d = wibDay(Date.now());
+  if (!u.use || u.use.day !== d) u.use = { day: d, music: 0, obfus: 0 };
+  if (typeof u.use.obfus !== "number") u.use.obfus = 0;
+  if (typeof u.use.music !== "number") u.use.music = 0;
+  return u.use;
+}
+const limitOf = (kind, u) => (kind === "music" ? clamp(S.cfg.musicPerDay, 0, 100000, 3) : clamp(S.cfg.obfusPerDay, 0, 100000, 10)) + (u && u.bonus ? clamp(u.bonus[kind], 0, 100000, 0) : 0);
+function newUser(id) { id = String(id); return S.users[id] || (S.users[id] = { id, name: "Telegram " + id, username: "", regAt: Date.now(), total: { music: 0, obfus: 0 }, banned: false }); }
 function checkLimit(u, kind, id) {
   if (u.busy) return "Masih ada proses yang berjalan. Tunggu selesai dulu.";
   if (isOwnerId(id)) return null;
   rollStats();
-  const use = usageOf(u), lim = limitOf(kind, u), label = kind === "music" ? "musik" : "mesh";
+  const use = usageOf(u), lim = limitOf(kind, u), label = kind === "music" ? "musik" : "obfuscation";
   if (lim <= 0) return "Fitur " + label + " sedang dimatikan oleh owner.";
   const wait = clamp(S.cfg.cooldown, 0, 3600, 20) - (Date.now() - (u.lastAt || 0)) / 1000;
-  if (wait > 0) return "Tunggu " + Math.ceil(wait) + " detik sebelum upload berikutnya.";
+  if (wait > 0) return "Tunggu " + Math.ceil(wait) + " detik sebelum proses berikutnya.";
   if (use[kind] >= lim) return "Limit " + label + " hari ini sudah habis (" + use[kind] + "/" + lim + "). Reset tiap 00.00 WIB.";
-  if (S.stats.music + S.stats.mesh >= clamp(S.cfg.totalPerDay, 1, 1e6, 300)) return "Kuota harian bot sudah penuh. Coba lagi besok.";
+  if (S.stats.music + S.stats.obfus >= clamp(S.cfg.totalPerDay, 1, 1e6, 300)) return "Kuota harian bot sudah penuh. Coba lagi besok.";
   return null;
 }
 
 /* ───────────── Pesan bot (tanpa emoji) ───────────── */
 const T = {
   help: () =>
-    "<b>BAXDEV Bot</b>\nUpload musik, blast audio dari link, dan ubah gambar jadi mesh Roblox langsung dari Telegram.\n\n" +
-    "<b>Mulai</b>\n1. Kirim <code>/roblox ID_atau_username API_KEY</code>\n2. Pilih menu di bawah, atau langsung kirim file audio, link YouTube / TikTok, atau gambar\n\n" +
-    "<b>Audio</b>\n/audio  kirim file audio atau link YouTube / TikTok\n/blastaudio  banyak link sekaligus (satu link per baris)\n\n" +
-    "<b>Mesh</b>\n/mesh  ubah gambar jadi mesh Roblox\n\n" +
+    "<b>BAXDEV Bot</b>\nUpload musik dari link YouTube ke Roblox dan obfuscate kode Lua langsung dari Telegram.\n\n" +
+    "<b>Mulai</b>\n1. Kirim <code>/roblox ID_atau_username API_KEY</code> (hanya perlu untuk upload musik)\n2. Pilih menu di bawah, atau langsung kirim link YouTube\n\n" +
+    "<b>Audio (YouTube)</b>\n/audio  kirim link YouTube\n/blastaudio  banyak link sekaligus (satu link per baris)\n\n" +
+    "<b>Obfuscation</b>\n/obfus  samarkan kode Lua / Luau (kirim kode sebagai teks atau file .lua / .txt)\n\n" +
     "<b>Akun dan info</b>\n/roblox  simpan akun Roblox\n/akun  lihat akun tersimpan\n/status  sisa limit hari ini\n/riwayat  10 upload terakhir\n/antrean  cek antrean bot\n/userid  ambil ID Telegram kamu\n/ping  cek bot aktif\n/batal  batalkan perintah menunggu\n/logout  hapus akun dan API key kamu\n\n" +
-    "Isi caption pada file untuk memberi nama aset. API key dipakai hanya untuk upload ke akun Roblox kamu, dan pesan /roblox otomatis dihapus dari chat." +
+    "API key dipakai hanya untuk upload ke akun Roblox kamu, dan pesan /roblox otomatis dihapus dari chat." +
     (S.cfg.welcome ? "\n\n" + esc(S.cfg.welcome) : ""),
   needLogin: () => "Akun Roblox belum diatur.\nKirim: <code>/roblox ID_atau_username API_KEY</code>",
   privateOnly: () => "Gunakan bot ini lewat chat pribadi supaya API key kamu aman.",
   status: (u, id) => {
     rollStats();
-    const use = usageOf(u), own = isOwnerId(id), m = limitOf("music", u), k = limitOf("mesh", u);
+    const use = usageOf(u), own = isOwnerId(id), m = limitOf("music", u), k = limitOf("obfus", u);
     return "<b>Status akun</b>\nRoblox: " + (u.robloxId ? esc(u.robloxName || "-") + " (" + esc(u.robloxId) + ")" : "belum diatur") +
       "\nMusik hari ini: " + use.music + (own ? " (tanpa limit)" : " dari " + m) +
-      "\nMesh hari ini: " + use.mesh + (own ? " (tanpa limit)" : " dari " + k) +
-      (u.bonus && (u.bonus.music || u.bonus.mesh) ? "\nBonus dari owner: +" + (u.bonus.music || 0) + " musik, +" + (u.bonus.mesh || 0) + " mesh per hari" : "") + "\nReset limit: tiap 00.00 WIB";
+      "\nObfuscation hari ini: " + use.obfus + (own ? " (tanpa limit)" : " dari " + k) +
+      (u.bonus && (u.bonus.music || u.bonus.obfus) ? "\nBonus dari owner: +" + (u.bonus.music || 0) + " musik, +" + (u.bonus.obfus || 0) + " obfuscation per hari" : "") + "\nReset limit: tiap 00.00 WIB";
   }
 };
 
@@ -706,9 +471,9 @@ async function startBot() {
     await tg("deleteWebhook", { drop_pending_updates: false });
     await tg("setMyCommands", { commands: [
       { command: "menu", description: "Buka menu utama" },
-      { command: "audio", description: "Upload musik dari file atau link YouTube / TikTok" },
-      { command: "blastaudio", description: "Upload banyak link sekaligus" },
-      { command: "mesh", description: "Ubah gambar jadi mesh Roblox" },
+      { command: "audio", description: "Upload musik dari link YouTube" },
+      { command: "blastaudio", description: "Upload banyak link YouTube sekaligus" },
+      { command: "obfus", description: "Obfuscate kode Lua / Luau" },
       { command: "roblox", description: "Simpan akun: ID atau username, lalu API key" },
       { command: "akun", description: "Lihat akun Roblox tersimpan" },
       { command: "status", description: "Lihat sisa limit" },
@@ -780,37 +545,28 @@ function dispatchMessage(m) {
 
 function getUser(from) {
   const id = String(from.id);
-  const u = S.users[id] || (S.users[id] = { id, regAt: Date.now(), total: { music: 0, mesh: 0 }, banned: false });
+  const u = S.users[id] || (S.users[id] = { id, regAt: Date.now(), total: { music: 0, obfus: 0 }, banned: false });
   u.name = [from.first_name, from.last_name].filter(Boolean).join(" ") || u.name || id;
   u.username = from.username || "";
   u.seenAt = Date.now();
   return u;
 }
-function audioInfo(m) {
-  const mimeExt = { "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/ogg": "ogg", "audio/opus": "ogg", "audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav", "audio/flac": "flac", "audio/x-flac": "flac", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac" };
-  const a = m.audio || m.voice || m.document;
-  if (!a) return null;
-  const nameExt = (String(a.file_name || "").split(".").pop() || "").toLowerCase();
-  let ext = /^[a-z0-9]{2,5}$/.test(nameExt) && a.file_name.indexOf(".") > -1 ? nameExt : "";
-  if (!ext) ext = mimeExt[String(a.mime_type || "").toLowerCase()] || (m.voice ? "ogg" : "");
-  if (m.document && !(String(a.mime_type || "").indexOf("audio/") === 0 || /^(mp3|ogg|oga|wav|flac|m4a|opus|aac)$/.test(ext))) return null;
-  if (ext === "oga") ext = "ogg";
-  return { file: a, ext, title: a.title || "" };
-}
-function imageInfo(m) {
-  if (m.photo && m.photo.length) { const p = m.photo[m.photo.length - 1]; return { file: p, ext: "jpg", mime: "image/jpeg" }; }
+// File kode yang dikirim untuk obfuscation: .lua / .luau / .txt (atau teks biasa)
+function luaDocInfo(m) {
   const d = m.document;
-  if (d && /^image\/(png|jpeg|jpg|bmp|webp)$/i.test(d.mime_type || "")) return { file: d, ext: "img", mime: d.mime_type };
-  return null;
+  if (!d) return null;
+  const nm = String(d.file_name || ""), ext = (nm.split(".").pop() || "").toLowerCase();
+  if (nm.indexOf(".") > -1 ? !/^(lua|luau|txt)$/.test(ext) : String(d.mime_type || "").indexOf("text/") !== 0) return null;
+  return { file: d, name: nm.replace(/\.[^.]+$/, "") };
 }
 const cleanName = (s, fb) => (String(s || "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 30)) || fb;
 const hhmm = () => new Date().toTimeString().slice(0, 5).replace(":", "");
 
-/* ───────────── Link YouTube / TikTok, riwayat, menu tombol ───────────── */
-const MENU_CMDS = ["menu", "audio", "blastaudio", "mesh", "akun", "status", "riwayat", "antrean", "userid", "bantuan", "batal", "ping"];
+/* ───────────── Link YouTube, riwayat, menu tombol ───────────── */
+const MENU_CMDS = ["menu", "audio", "blastaudio", "obfus", "akun", "status", "riwayat", "antrean", "userid", "bantuan", "batal", "ping"];
 const MENU_KB = { inline_keyboard: [
   [{ text: "Upload Audio", callback_data: "audio" }, { text: "Blast Audio", callback_data: "blastaudio" }],
-  [{ text: "Gambar jadi Mesh", callback_data: "mesh" }, { text: "Akun Roblox", callback_data: "akun" }],
+  [{ text: "Obfuscation Lua", callback_data: "obfus" }, { text: "Akun Roblox", callback_data: "akun" }],
   [{ text: "Status Limit", callback_data: "status" }, { text: "Riwayat", callback_data: "riwayat" }],
   [{ text: "Antrean", callback_data: "antrean" }, { text: "ID Telegram", callback_data: "userid" }],
   [{ text: "Bantuan", callback_data: "bantuan" }]
@@ -821,6 +577,7 @@ const PEND_KB = { inline_keyboard: [[kb1("Batal", "batal")], [kb1("Kembali ke Me
 const REFRESH_KB = (c) => ({ inline_keyboard: [[kb1("Segarkan", c), kb1("Menu", "menu")]] });
 const DONE_KB = { inline_keyboard: [[kb1("Riwayat", "riwayat"), kb1("Menu", "menu")]] };
 const LINKS_DONE_KB = { inline_keyboard: [[kb1("Riwayat", "riwayat"), kb1("Upload Audio", "audio")], [kb1("Menu", "menu")]] };
+const OBFUS_DONE_KB = { inline_keyboard: [[kb1("Obfuscate Lagi", "obfus"), kb1("Menu", "menu")]] };
 // Balasan menu: kalau datang dari tombol, pesan yang sama diedit (hemat pesan); kalau dari ketikan, kirim baru.
 async function ui(m, text, kb) {
   const extra = { reply_markup: kb || BACK_KB };
@@ -835,13 +592,13 @@ function dispatchCallback(q) {
   if (!q || !q.message || !q.from) return;
   const c = String(q.data || "");
   if (MENU_CMDS.indexOf(c) < 0) return;
+  if (q.message.photo) phMark(q.message.chat.id, q.message.message_id);
   dispatchMessage({ message_id: q.message.message_id, from: q.from, chat: q.message.chat, date: Math.floor(Date.now() / 1000), text: "/" + c, viaCb: true });
 }
 function linkKind(url) {
   try {
     const h = new URL(url).hostname.toLowerCase();
     if (/^(www\.|m\.|music\.)?youtube\.com$|^youtu\.be$/.test(h)) return "yt";
-    if (/^(www\.|m\.|vm\.|vt\.)?tiktok\.com$/.test(h)) return "tt";
   } catch (e) { /* bukan URL */ }
   return null;
 }
@@ -856,9 +613,8 @@ function pushHist(u, kind, name, assetId) {
   u.hist.unshift({ t: Date.now(), kind, name: String(name || "").slice(0, 40), assetId: assetId ? String(assetId) : "" });
   if (u.hist.length > 15) u.hist.length = 15;
 }
-async function fetchLinkAudio(url, kind, slot, n, maxBytes) {
-  const path = kind === "yt" ? "/api/youtube-download" : "/api/tiktok-download";
-  const res = await api(path, { method: "POST", json: kind === "yt" ? { url, slot, queue: n } : { url } });
+async function fetchLinkAudio(url, slot, n, maxBytes) {
+  const res = await api("/api/youtube-download", { method: "POST", json: { url, slot, queue: n } });
   const type = (res.headers.get("content-type") || "").toLowerCase();
   if (!res.ok || type.indexOf("audio/") !== 0) {
     const j = await res.json().catch(() => ({}));
@@ -878,11 +634,11 @@ async function startLinks(chat, u, id, links, blast) {
   const deny = checkLimit(u, "music", id);
   if (deny) { await send(chat, esc(deny)); return; }
   const valid = links.filter(linkKind);
-  if (!valid.length) { await send(chat, "Link tidak dikenali. Bot ini hanya menerima link YouTube dan TikTok."); return; }
+  if (!valid.length) { await send(chat, "Link tidak dikenali. Bot ini hanya menerima link YouTube (TikTok tidak didukung)."); return; }
   const cap = blast ? (isOwnerId(id) ? 30 : clamp(S.cfg.blastMax, 1, 30, 10)) : 1;
   let list = valid.slice(0, cap), notes = [];
   if (valid.length > list.length) notes.push((valid.length - list.length) + " link dilewati (maksimal " + cap + " per perintah)");
-  if (links.length > valid.length) notes.push((links.length - valid.length) + " link dilewati karena bukan YouTube atau TikTok");
+  if (links.length > valid.length) notes.push((links.length - valid.length) + " link dilewati karena bukan YouTube");
   if (!isOwnerId(id)) {
     rollStats();
     const left = Math.max(1, limitOf("music", u) - usageOf(u).music);
@@ -899,14 +655,14 @@ async function runLinks(j) {
   const rows = links.map((l) => ({ l, label: "", st: "menunggu" }));
   let msg = null, ok = 0, fail = 0;
   const view = (head, tail) => "<b>" + head + "</b>\n" + rows.map((r, i) => (i + 1) + ". " + esc(r.label || shortLink(r.l)) + "\n    " + r.st).join("\n") + (notes && notes.length ? "\n\n" + esc(notes.join(". ")) + "." : "") + (tail ? "\n\n" + tail : "");
-  const upd = (head, tail, kb) => (msg ? edit(chat, msg.message_id, view(head, tail), kb ? { reply_markup: kb } : undefined).catch(() => {}) : Promise.resolve());
+  const upd = (head, tail, kb) => (msg ? edit(chat, msg, view(head, tail), kb ? { reply_markup: kb } : undefined).catch(() => {}) : Promise.resolve());
   try {
     msg = await send(chat, view("Diterima: " + links.length + " link"));
     for (let i = 0; i < links.length; i++) {
       const r = rows[i];
       try {
         r.st = "mengunduh dan convert..."; await upd("Memproses " + (i + 1) + " dari " + links.length);
-        const a = await fetchLinkAudio(r.l, linkKind(r.l), i, links.length, j.maxBytes);
+        const a = await fetchLinkAudio(r.l, i, links.length, j.maxBytes);
         r.label = cleanName(a.title, "Audio " + hhmm() + "-" + (i + 1));
         r.st = "mengunggah ke Roblox..."; await upd("Memproses " + (i + 1) + " dari " + links.length);
         const mime = { mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", flac: "audio/flac" }[a.ext];
@@ -935,6 +691,98 @@ async function runLinks(j) {
     send(chat, "<b>Gagal</b>\n" + esc(maskKey(e && e.message, u))).catch(() => {});
   } finally { u.busy = false; save(); renderUsers(); renderStats(); }
 }
+
+/* ───────────── Obfuscation Lua (mesin sama dengan tool Obfus di web) ───────────── */
+function obfuscate(code){
+ if(!code.trim()) throw Error('Masukkan kode terlebih dahulu.');
+ // Token-aware lightweight minifier: keeps quoted strings and long-bracket strings/comments intact.
+ const tokens=[]; let i=0, n=code.length;
+ while(i<n){
+  const c=code[i], d=code[i+1];
+  if(/\s/.test(c)){i++;continue}
+  if(c==='-'&&d==='-'){
+   let j=i+2,eq='';
+   if(code[j]==='['){let k=j+1;while(code[k]==='='){eq+='=';k++}if(code[k]==='['){const end=']'+eq+']';const p=code.indexOf(end,k+1);i=p<0?n:p+end.length;continue}}
+   while(i<n&&code[i]!=='\n')i++;continue;
+  }
+  if(c==='"'||c==="'"||c==='\x60'){
+   const q=c;let tok=q;i++;
+   while(i<n){const x=code[i++];tok+=x;if(x==='\\'&&i<n){tok+=code[i++];continue}if(x===q)break}
+   tokens.push(tok);continue;
+  }
+  if(c==='['){let j=i+1,eq='';while(code[j]==='='){eq+='=';j++}if(code[j]==='['){const end=']'+eq+']',p=code.indexOf(end,j+1);if(p>=0){tokens.push(code.slice(i,p+end.length));i=p+end.length;continue}}}
+  const id=code.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*/);
+  if(id){tokens.push(id[0]);i+=id[0].length;continue}
+  const num=code.slice(i).match(/^(?:0[xX][0-9A-Fa-f_]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/);if(num){tokens.push(num[0]);i+=num[0].length;continue}
+  const op=['...', '..','==','~=','<=','>=','+=','-=','*=','/=','//','::','->'].find(x=>code.startsWith(x,i));
+  if(op){tokens.push(op);i+=op.length}else{tokens.push(c);i++}
+ }
+ const reserved=new Set(('and break do else elseif end false for function if in local nil not or repeat return then true until while continue export type typeof self').split(' '));
+ const names=new Map();let count=0;
+ for(let k=0;k<tokens.length-1;k++){
+  if(tokens[k]==='local'){
+   let j=k+1;
+   if(tokens[j]==='function')j++;
+   if(/^[A-Za-z_][A-Za-z0-9_]*$/.test(tokens[j]||'')&&!reserved.has(tokens[j])){
+    const name=tokens[j];
+    if(!names.has(name))names.set(name,'_v'+(++count).toString(36));
+   }
+  }
+ }
+ // Replace tokens only in syntactic identifier positions; preserve member keys after . or : and table keys before =.
+ const out=[];let bd=0;
+ for(let k=0;k<tokens.length;k++){
+  const t=tokens[k],prev=tokens[k-1],next=tokens[k+1];
+  const tableKey=bd>0&&next==='='&&(prev==='{'||prev===','||prev===';');
+  if(names.has(t)&&prev!=='.'&&prev!==':'&&!tableKey) out.push(names.get(t));
+  else out.push(t);
+  if(t==='{')bd++;else if(t==='}'&&bd>0)bd--;
+ }
+ let result='';
+ for(let k=0;k<out.length;k++){
+  const a=out[k],b=out[k+1]||'';
+  result+=a;
+  if((/[A-Za-z0-9_]$/.test(a)&&/^[A-Za-z0-9_]/.test(b))||((a==='-'&&b==='-')||(a==='/'&&b==='/'))||(/^\d/.test(a)&&b.startsWith('.')))result+=' ';
+ }
+ return result;
+}
+const OBFUS_MAX_BYTES = 2 * 1048576;   // kode Lua 2 MB sudah sangat besar; batas ini menjaga browser owner tidak macet
+function startObfus(chat, u, id, src, name) {
+  const deny = checkLimit(u, "obfus", id);
+  if (deny) return send(chat, esc(deny));
+  if (E.queue.length >= MAX_QUEUE) return send(chat, "Antrean bot sedang penuh. Coba lagi beberapa menit lagi.");
+  u.busy = true; u.pend = null;
+  E.queue.push(Object.assign({ kind: "obfus", chat, id, u, name, maxBytes: Math.min(OBFUS_MAX_BYTES, clamp(S.cfg.maxMb, 1, 20, 15) * 1048576) }, src));
+  renderStatus();
+  pump();
+}
+async function runObfus(j) {
+  const { u, chat } = j;
+  let msg = null;
+  const upd = (t, kb) => (msg ? edit(chat, msg, t, kb ? { reply_markup: kb } : undefined).catch(() => {}) : Promise.resolve());
+  try {
+    msg = await send(chat, "<b>Diterima</b>\n" + esc(j.name) + "\n" + (j.fileId ? "Mengunduh file..." : "Memproses kode..."));
+    let code = j.text;
+    if (j.fileId) code = await (await downloadTg(j.fileId, j.maxBytes)).text();
+    code = String(code || "").replace(/^\uFEFF/, "");
+    if (code.length > OBFUS_MAX_BYTES) throw new Error("Kode terlalu besar (maksimal 2 MB).");
+    await upd("<b>Memproses</b>\n" + esc(j.name) + "\nMengobfuscate kode...");
+    let out;
+    try { out = obfuscate(code); } catch (e) { throw new Error(e && e.message ? e.message : "Kode tidak bisa diproses."); }
+    const base = String(j.name || "obfuscated").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "obfuscated";
+    await tgFile("sendDocument", { chat_id: chat, caption: "Hasil obfuscation. Uji dulu di Roblox Studio." }, "document", new Blob([out], { type: "text/plain" }), base + "_obf.lua");
+    rollStats();
+    const use = usageOf(u);
+    use.obfus++; u.total.obfus = (u.total.obfus || 0) + 1; u.lastAt = Date.now(); S.stats.obfus++; S.stats.totalObfus++;
+    addLog("obfus", "Obfuscation berhasil: " + j.name + " (" + code.length + " ke " + out.length + " karakter)", j.id);
+    const left = isOwnerId(j.id) ? "tanpa limit" : Math.max(0, limitOf("obfus", u) - use.obfus) + " lagi hari ini";
+    await upd("<b>Obfuscation selesai</b>\nNama: " + esc(j.name) + "\nUkuran: " + code.length.toLocaleString("id-ID") + " ke " + out.length.toLocaleString("id-ID") + " karakter\nHasil dikirim sebagai file .lua.\nMode ringan: nama variabel lokal disamarkan dan kode dirapikan, tidak dienkripsi.\n\nSisa obfuscation: " + left, OBFUS_DONE_KB);
+  } catch (e) {
+    const reason = maskKey(e && e.message, u) || "Terjadi kesalahan.";
+    addLog("gagal", "Obfuscation gagal: " + reason, j.id);
+    if (msg) await upd("<b>Gagal</b>\n" + esc(j.name) + "\n" + esc(reason) + "\n\nLimit kamu tidak berkurang.", OBFUS_DONE_KB); else send(chat, "<b>Gagal</b>\n" + esc(reason)).catch(() => {});
+  } finally { u.busy = false; save(); renderUsers(); renderStats(); }
+}
 function fmtTime(t) { const d = new Date(t + WIB_MS); return String(d.getUTCDate()).padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0") + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0") + " WIB"; }
 
 async function onMessage(m) {
@@ -954,7 +802,6 @@ async function onMessage(m) {
   if (u.banned && !owner) { await send(chat, "Akses kamu ke bot ini dibatasi oleh owner."); return; }
   if (!S.cfg.open && !owner) { await send(chat, "Bot sedang ditutup oleh owner. Coba lagi nanti."); return; }
   const stale = Date.now() / 1000 - m.date > MAX_AGE_S;
-  const audio = !cmd && audioInfo(m), image = !cmd && !audio && imageInfo(m);
 
   if (cmd === "menu") { u.pend = null; await ui(m, "<b>BAXDEV Bot</b>\nPilih menu di bawah.", MENU_KB); return; }
   if (cmd === "start" || cmd === "help" || cmd === "bantuan") { u.pend = null; await ui(m, T.help(), MENU_KB); return; }
@@ -983,52 +830,51 @@ async function onMessage(m) {
     }
     await ui(m, t, REFRESH_KB("riwayat")); return;
   }
-  if (cmd === "mesh") { u.pend = null; await ui(m, "<b>Gambar jadi Mesh</b>\nKirim gambar sekarang. PNG transparan kirim sebagai File (bukan Foto) agar hasilnya rapi. Isi caption untuk nama aset.", BACK_KB); return; }
+  if (cmd === "obfus" || cmd === "obfuscate" || cmd === "obfuscation") {
+    const inline = cm && cm[2] ? String(cm[2]).trim() : "";
+    if (inline) { if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang kodenya."); return; } await startObfus(chat, u, id, { text: inline }, "Kode " + hhmm()); return; }
+    u.pend = { mode: "obfus", at: Date.now() };
+    await ui(m, "<b>Obfuscation Lua</b>\nKirim kode Lua / Luau sekarang, sebagai teks atau file .lua / .txt (file lebih aman untuk kode panjang). Hasilnya dikirim balik sebagai file .lua.\n\nMode ringan: nama variabel lokal disamarkan dan kode dirapikan, tidak dienkripsi. Uji hasilnya di Roblox Studio dulu.", PEND_KB); return;
+  }
   if (cmd === "audio") {
     const links = extractLinks(cm && cm[2] || "");
     if (links.length) { await startLinks(chat, u, id, links, links.length > 1); return; }
     u.pend = { mode: "audio", at: Date.now() };
-    await ui(m, "<b>Upload Audio</b>\nKirim file audio (mp3, ogg, wav, flac) atau link YouTube / TikTok sekarang.", PEND_KB); return;
+    await ui(m, "<b>Upload Audio</b>\nKirim link YouTube sekarang. Hasilnya diconvert jadi audio dan diunggah ke akun Roblox kamu.", PEND_KB); return;
   }
   if (cmd === "blastaudio" || cmd === "blast") {
     const links = extractLinks(cm && cm[2] || "");
     if (links.length) { await startLinks(chat, u, id, links, true); return; }
     u.pend = { mode: "blast", at: Date.now() };
-    await ui(m, "<b>Blast Audio</b>\nKirim beberapa link YouTube / TikTok, satu link per baris (maksimal " + (isOwnerId(id) ? 30 : clamp(S.cfg.blastMax, 1, 30, 10)) + " per perintah). Bisa juga langsung: <code>/blastaudio</code> lalu link di baris berikutnya.", PEND_KB); return;
+    await ui(m, "<b>Blast Audio</b>\nKirim beberapa link YouTube, satu link per baris (maksimal " + (isOwnerId(id) ? 30 : clamp(S.cfg.blastMax, 1, 30, 10)) + " per perintah). Bisa juga langsung: <code>/blastaudio</code> lalu link di baris berikutnya.", PEND_KB); return;
   }
   if (cmd === "status") { await ui(m, T.status(u, id), REFRESH_KB("status")); save(); return; }
   if (cmd === "logout") { delete u.robloxId; delete u.robloxName; delete u.apiKey; save(); addLog("akun", "Logout: " + u.name, id); await send(chat, "Akun Roblox dan API key kamu sudah dihapus dari bot.", { reply_markup: BACK_KB }); return; }
   if (cmd === "roblox") { await cmdRoblox(chat, m, u, cm[2] || ""); return; }
   if (cmd) { await send(chat, "Perintah tidak dikenal. Kirim /help untuk bantuan."); return; }
+
   const pendMode = u.pend && Date.now() - u.pend.at < 300000 ? u.pend.mode : "";
   if (!pendMode) u.pend = null;
-  if (audio || image) u.pend = null;
-  const msgLinks = !audio && !image ? extractLinks(text) : [];
+  const luaDoc = luaDocInfo(m);
+  // Mode obfuscation: teks apa pun dianggap kode (termasuk yang berisi link), file .lua/.txt diunduh dulu.
+  if (luaDoc || (pendMode === "obfus" && text)) {
+    if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang kode atau file-nya."); return; }
+    if (luaDoc) {
+      const f = luaDoc.file, maxB = Math.min(OBFUS_MAX_BYTES, clamp(S.cfg.maxMb, 1, 20, 15) * 1048576);
+      if (f.file_size && f.file_size > maxB) { await send(chat, "File terlalu besar. Batas " + (maxB / 1048576).toFixed(0) + " MB untuk kode Lua."); return; }
+      await startObfus(chat, u, id, { fileId: f.file_id }, cleanName(m.caption || luaDoc.name, "Kode " + hhmm()));
+    } else await startObfus(chat, u, id, { text }, "Kode " + hhmm());
+    return;
+  }
+  const msgLinks = extractLinks(text);
   if (msgLinks.length && msgLinks.some(linkKind)) {
     if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang link-nya."); return; }
     await startLinks(chat, u, id, msgLinks, msgLinks.filter(linkKind).length > 1 || pendMode === "blast");
     return;
   }
-  if (pendMode && text && !audio && !image) { await send(chat, "Kirim link YouTube / TikTok" + (pendMode === "audio" ? " atau file audio" : "") + ".", { reply_markup: PEND_KB }); return; }
-  if (!audio && !image) { if (text || m.sticker || m.video || m.voice) await send(chat, "Kirim file audio atau link YouTube / TikTok untuk upload musik, atau gambar untuk dijadikan mesh. Ketik /menu untuk pilihan."); return; }
-  if (stale) { await send(chat, "File ini dikirim saat bot sedang offline. Kirim ulang file-nya."); return; }
-  if (!u.robloxId || !u.apiKey) { await send(chat, T.needLogin()); return; }
-
-  const kind = audio ? "music" : "mesh";
-  const info = audio || image;
-  if (kind === "music" && !/^(mp3|ogg|wav|flac)$/.test(info.ext)) { await send(chat, "Format ." + esc(info.ext || "?") + " tidak didukung Roblox. Pakai mp3, ogg, wav, atau flac."); return; }
-  const maxBytes = Math.min(20, clamp(S.cfg.maxMb, 1, 20, 15)) * 1048576;
-  if (info.file.file_size && info.file.file_size > maxBytes) { await send(chat, "File terlalu besar. Batas " + Math.round(maxBytes / 1048576) + " MB."); return; }
-  const deny = checkLimit(u, kind, id);
-  if (deny) { await send(chat, esc(deny)); return; }
-  if (E.queue.length >= MAX_QUEUE) { await send(chat, "Antrean bot sedang penuh. Coba lagi beberapa menit lagi."); return; }
-
-  const base = String((info.file.file_name || info.title || "").replace(/\.[^.]+$/, ""));
-  const name = cleanName(m.caption || info.title || base, (kind === "music" ? "Musik " : "Mesh ") + hhmm());
-  u.busy = true;
-  E.queue.push({ kind, chat, id, u, fileId: info.file.file_id, ext: info.ext, name, maxBytes });
-  renderStatus();
-  pump();
+  if (msgLinks.length) { await send(chat, "Link itu tidak didukung. Bot ini hanya menerima link YouTube (TikTok tidak didukung).", { reply_markup: BACK_KB }); return; }
+  if (pendMode && text) { await send(chat, "Kirim link YouTube.", { reply_markup: PEND_KB }); return; }
+  if (text || m.sticker || m.video || m.voice || m.audio || m.photo || m.document) await send(chat, "Kirim link YouTube untuk upload musik, atau /obfus untuk obfuscation kode Lua. Ketik /menu untuk pilihan.\n\nBot ini tidak lagi menerima file audio atau gambar.", { reply_markup: MENU_KB });
 }
 
 async function cmdRoblox(chat, m, u, args) {
@@ -1051,7 +897,7 @@ async function cmdRoblox(chat, m, u, args) {
   addLog("akun", "Login Roblox " + robloxId + ": " + u.name, String(m.from.id));
   await send(chat, "<b>Akun tersimpan</b>\nRoblox: " + (u.robloxName ? esc(u.robloxName) + " (" + esc(robloxId) + ")" : esc(robloxId)) +
     "\n" + (deleted ? "Pesan berisi API key sudah dihapus dari chat." : "Hapus sendiri pesan berisi API key tadi dari chat.") +
-    "\n\nSekarang kirim file audio untuk musik, atau gambar untuk mesh.");
+    "\n\nSekarang kirim link YouTube untuk upload musik.");
 }
 
 function pump() {
@@ -1064,44 +910,7 @@ function pump() {
 }
 async function runJob(j) {
   if (j.kind === "links") return runLinks(j);
-  const { u, chat, kind } = j;
-  let msg = null;
-  const upd = (t, kb) => (msg ? edit(chat, msg.message_id, t, kb ? { reply_markup: kb } : undefined).catch(() => {}) : Promise.resolve());
-  try {
-    msg = await send(chat, "<b>Diterima</b>\n" + esc(j.name) + "\nMengunduh file...");
-    const blob = await downloadTg(j.fileId, j.maxBytes);
-    let r, extra = "";
-    if (kind === "music") {
-      await upd("<b>Memproses</b>\n" + esc(j.name) + "\nMengunggah musik ke Roblox...");
-      const mime = { mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", flac: "audio/flac" }[j.ext];
-      r = await robloxUpload(u, { blob, filename: "audio." + j.ext, name: j.name, assetType: "Audio", mime });
-    } else {
-      await upd("<b>Memproses</b>\n" + esc(j.name) + "\nMembuat mesh dari gambar...");
-      const mesh = await withMeshLock(() => makeMesh(blob, j.name));
-      await upd("<b>Memproses</b>\n" + esc(j.name) + "\nMesh siap (" + mesh.triangles.toLocaleString("id-ID") + " segitiga). Mengunggah ke Roblox...");
-      r = await robloxUpload(u, { blob: mesh.glb, filename: mesh.base + ".glb", name: j.name, assetType: "Model", mime: "model/gltf-binary" });
-      extra = "\nUkuran: " + mesh.w.toFixed(1) + " x " + mesh.h.toFixed(1) + " x " + mesh.d.toFixed(1) + " studs\nSegitiga: " + mesh.triangles.toLocaleString("id-ID") + (mesh.over ? " (masih di atas target optimasi)" : "");
-    }
-    rollStats();
-    const use = usageOf(u);
-    use[kind]++; u.total[kind] = (u.total[kind] || 0) + 1; u.lastAt = Date.now();
-    S.stats[kind]++; S.stats[kind === "music" ? "totalMusic" : "totalMesh"]++;
-    const label = kind === "music" ? "Musik" : "Mesh";
-    pushHist(u, kind === "music" ? "musik" : "mesh", j.name, r.assetId);
-    const left = isOwnerId(j.id) ? "tanpa limit" : Math.max(0, limitOf(kind, u) - use[kind]) + " lagi hari ini";
-    if (r.assetId) {
-      addLog(kind, label + " berhasil: " + j.name + " (" + r.assetId + ")", j.id);
-      await upd("<b>" + label + (kind === "music" ? " berhasil diunggah" : " berhasil dibuat") + "</b>\nNama: " + esc(j.name) + "\nAsset ID: <code>" + esc(r.assetId) + "</code>\n" +
-        (kind === "music" ? "Dipakai di Roblox: <code>rbxassetid://" + esc(r.assetId) + "</code>" : "Tipe: Model berisi MeshPart. Ambil lewat Toolbox, Inventori, Models di Roblox Studio.") + extra + "\n\nSisa " + (kind === "music" ? "musik" : "mesh") + ": " + left, DONE_KB);
-    } else {
-      addLog(kind, label + " terkirim, masih diproses Roblox: " + j.name, j.id);
-      await upd("<b>Terkirim ke Roblox</b>\nNama: " + esc(j.name) + "\nRoblox masih memproses aset ini. Cek Creator Hub beberapa saat lagi untuk ID-nya." + extra + "\n\nSisa " + (kind === "music" ? "musik" : "mesh") + ": " + left, DONE_KB);
-    }
-  } catch (e) {
-    const reason = maskKey(e && e.message, u) || "Terjadi kesalahan.";
-    addLog("gagal", (kind === "music" ? "Musik" : "Mesh") + " gagal: " + reason, j.id);
-    if (msg) await upd("<b>Gagal</b>\n" + esc(j.name) + "\n" + esc(reason) + "\n\nLimit kamu tidak berkurang.", DONE_KB); else send(chat, "<b>Gagal</b>\n" + esc(reason)).catch(() => {});
-  } finally { u.busy = false; save(); renderUsers(); renderStats(); }
+  if (j.kind === "obfus") return runObfus(j);
 }
 
 /* ───────────── Tampilan owner ───────────── */
@@ -1128,9 +937,9 @@ function renderStats() {
   rollStats();
   const users = Object.values(S.users);
   $("btStUsers").textContent = users.filter((u) => u.robloxId).length;
-  $("btStToday").textContent = S.stats.music + S.stats.mesh;
+  $("btStToday").textContent = S.stats.music + S.stats.obfus;
   $("btStMusic").textContent = S.stats.totalMusic;
-  $("btStMesh").textContent = S.stats.totalMesh;
+  $("btStObfus").textContent = S.stats.totalObfus || 0;
 }
 function renderUsers() {
   const box = $("btUsers"); if (!box) return;
@@ -1143,9 +952,9 @@ function renderUsers() {
     const st = (u.banned ? '<span class="badge off">Diblokir</span>' : "") + (own ? '<span class="badge ok">Owner</span>' : "") + (u.busy ? '<span class="badge ok">Proses</span>' : "");
     return '<div class="item"><div><div class="id">' + esc(u.name) + (u.username ? " (@" + esc(u.username) + ")" : "") + st + "</div>" +
       '<div class="meta">Telegram ' + esc(u.id) + " | Roblox " + (u.robloxId ? esc(u.robloxName || "-") + " #" + esc(u.robloxId) : "belum login") + "</div>" +
-      '<div class="meta">Hari ini: musik ' + use.music + ", mesh " + use.mesh + (u.bonus && (u.bonus.music || u.bonus.mesh) ? " | Bonus: +" + (u.bonus.music || 0) + " musik, +" + (u.bonus.mesh || 0) + " mesh/hari" : "") + " | Total: musik " + (u.total.music || 0) + ", mesh " + (u.total.mesh || 0) + (u.seenAt ? " | " + esc(fmtT(u.seenAt)) : "") + "</div></div>" +
+      '<div class="meta">Hari ini: musik ' + use.music + ", obfuscation " + use.obfus + (u.bonus && (u.bonus.music || u.bonus.obfus) ? " | Bonus: +" + (u.bonus.music || 0) + " musik, +" + (u.bonus.obfus || 0) + " obfuscation/hari" : "") + " | Total: musik " + (u.total.music || 0) + ", obfuscation " + (u.total.obfus || 0) + (u.seenAt ? " | " + esc(fmtT(u.seenAt)) : "") + "</div></div>" +
       '<div class="btns"><button class="btn small" type="button" data-bt="fill" data-id="' + esc(u.id) + '">Isi ID</button>' +
-      (u.bonus && (u.bonus.music || u.bonus.mesh) ? '<button class="btn small" type="button" data-bt="nobonus" data-id="' + esc(u.id) + '">Hapus bonus</button>' : "") +
+      (u.bonus && (u.bonus.music || u.bonus.obfus) ? '<button class="btn small" type="button" data-bt="nobonus" data-id="' + esc(u.id) + '">Hapus bonus</button>' : "") +
       '<button class="btn small" type="button" data-bt="reset" data-id="' + esc(u.id) + '">Reset limit</button>' +
       '<button class="btn small" type="button" data-bt="ban" data-id="' + esc(u.id) + '">' + (u.banned ? "Buka blokir" : "Blokir") + "</button>" +
       '<button class="btn danger" type="button" data-bt="del" data-id="' + esc(u.id) + '">Hapus</button></div></div>';
@@ -1157,27 +966,82 @@ function renderLog() {
   box.innerHTML = S.log.slice(0, 80).map((l) => '<div class="item"><div><div class="id">' + esc(l.text) + '</div><div class="meta">' + esc(l.kind) + " | " + esc(fmtT(l.t)) + (l.uid ? " | " + esc(l.uid) : "") + "</div></div></div>").join("");
 }
 function fillForm() {
-  const c = S.cfg, m = c.mesh;
+  const c = S.cfg;
   $("btToken").value = c.token;
   if ($("btCloud")) $("btCloud").checked = !S.cloudOff;
-  $("btOpen").checked = !!c.open; $("btAuto").checked = !!c.autoStart; $("btAwake").checked = !!c.keepAwake; $("btRemoveBg").checked = !!m.removeBg;
-  $("btMusic").value = c.musicPerDay; $("btMeshLim").value = c.meshPerDay; $("btTotal").value = c.totalPerDay; $("btCool").value = c.cooldown; $("btMaxMb").value = c.maxMb;
+  $("btOpen").checked = !!c.open; $("btAuto").checked = !!c.autoStart; $("btAwake").checked = !!c.keepAwake;
+  $("btMusic").value = c.musicPerDay; $("btObfusLim").value = c.obfusPerDay; $("btTotal").value = c.totalPerDay; $("btCool").value = c.cooldown; $("btMaxMb").value = c.maxMb;
   $("btOwnerIds").value = c.ownerIds; $("btWelcome").value = c.welcome;
-  $("btDepth").value = m.depth; $("btSize").value = m.size; $("btSmooth").value = m.smooth; $("btTarget").value = String(m.target); $("btTol").value = m.tol;
+  if ($("btPhotoUrl")) $("btPhotoUrl").value = c.photoUrl || "";
+  renderPhotoState();
 }
 function saveCfg() {
   const c = S.cfg;
   c.open = $("btOpen").checked; c.autoStart = $("btAuto").checked; c.keepAwake = $("btAwake").checked;
-  c.musicPerDay = clamp($("btMusic").value, 0, 100000, 3); c.meshPerDay = clamp($("btMeshLim").value, 0, 100000, 5);
+  c.musicPerDay = clamp($("btMusic").value, 0, 100000, 3); c.obfusPerDay = clamp($("btObfusLim").value, 0, 100000, 10);
   c.totalPerDay = clamp($("btTotal").value, 1, 1e6, 300); c.cooldown = clamp($("btCool").value, 0, 3600, 20); c.maxMb = clamp($("btMaxMb").value, 1, 20, 15);
   c.ownerIds = String($("btOwnerIds").value || "").replace(/[^\d,\s]/g, "").trim(); c.welcome = String($("btWelcome").value || "").trim().slice(0, 300);
-  c.mesh = {
-    depth: clamp($("btDepth").value, 0.2, 3.5, 1), size: clamp($("btSize").value, 2, 12, 6), smooth: clamp($("btSmooth").value, 0.3, 2.4, 1.6),
-    target: clamp($("btTarget").value, 2000, 30000, 10000), removeBg: $("btRemoveBg").checked, tol: clamp($("btTol").value, 12, 110, 48)
-  };
   save(true); fillForm();
   setMsg($("btCfgMsg"), "Pengaturan disimpan. Langsung berlaku untuk pesan berikutnya.", "ok");
   if (E.running && !c.keepAwake) releaseAwake(); else holdAwake();
+}
+
+/* ───────────── Foto bot (muncul di setiap pesan) ───────────── */
+function renderPhotoState() {
+  const el = $("btPhotoState"); if (!el) return;
+  const c = S.cfg;
+  el.textContent = c.photoId ? "Foto aktif: hasil upload dari panel ini." : c.photoUrl ? "Foto aktif dari link: " + c.photoUrl.slice(0, 80) : "Belum ada foto. Pesan bot dikirim tanpa foto.";
+}
+function fileToJpeg(file, maxSide) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d"); cx.fillStyle = "#000"; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+        cv.toBlob((b) => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error("Gambar tidak bisa diproses.")); }, "image/jpeg", 0.9);
+      } catch (e) { URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("File bukan gambar yang bisa dibaca (pakai JPG, PNG, atau WEBP).")); };
+    img.src = url;
+  });
+}
+async function savePhoto() {
+  const msg = $("btPhotoMsg");
+  const file = $("btPhotoFile") && $("btPhotoFile").files[0];
+  const url = String($("btPhotoUrl").value || "").trim();
+  if (!file && !url) { setMsg(msg, "Pilih file gambar atau isi link foto (https).", "err"); return; }
+  if (file) {
+    if (!TOKEN_RE.test(String(S.cfg.token || ""))) { setMsg(msg, "Simpan token bot dulu supaya foto bisa diunggah ke Telegram.", "err"); return; }
+    const first = String(S.cfg.ownerIds || "").split(/[\s,]+/).filter(Boolean)[0];
+    if (!first) { setMsg(msg, "Isi ID Telegram kamu di kolom Tanpa limit, simpan pengaturan, lalu coba lagi. Foto diunggah dulu ke chat kamu dengan bot untuk mendapat file_id.", "err"); return; }
+    setMsg(msg, "Mengunggah foto ke Telegram...");
+    try {
+      const jpg = await fileToJpeg(file, 1280);
+      const r = await tgFile("sendPhoto", { chat_id: first, caption: "Foto bot disimpan. Foto ini sekarang dipakai di setiap pesan bot." }, "photo", jpg, "bot.jpg");
+      const best = r.photo && r.photo[r.photo.length - 1];
+      if (!best || !best.file_id) throw new Error("Telegram tidak mengembalikan file_id foto.");
+      S.cfg.photoId = best.file_id; S.cfg.photoUrl = ""; photoBad = "";
+      $("btPhotoFile").value = "";
+      save(true); fillForm();
+      setMsg(msg, "Foto tersimpan dan langsung dipakai di semua pesan bot.", "ok");
+    } catch (e) {
+      setMsg(msg, /chat not found|forbidden|blocked/i.test(String(e.message)) ? "Telegram menolak: kirim /start ke bot dari akun Telegram owner dulu, lalu coba lagi." : "Gagal mengunggah foto: " + e.message, "err");
+    }
+    return;
+  }
+  if (!/^https:\/\/\S+$/i.test(url)) { setMsg(msg, "Link foto harus diawali https:// dan mengarah langsung ke gambar (JPG / PNG).", "err"); return; }
+  S.cfg.photoUrl = url; S.cfg.photoId = ""; photoBad = "";
+  save(true); fillForm();
+  setMsg(msg, "Link foto disimpan. Kalau Telegram tidak bisa mengambilnya, bot otomatis kirim tanpa foto (lihat log).", "ok");
+}
+function clearPhoto() {
+  S.cfg.photoUrl = ""; S.cfg.photoId = ""; photoBad = "";
+  if ($("btPhotoFile")) $("btPhotoFile").value = "";
+  save(true); fillForm();
+  setMsg($("btPhotoMsg"), "Foto dihapus. Pesan bot dikirim tanpa foto.", "ok");
 }
 async function saveToken() {
   const t = String($("btToken").value || "").trim();
@@ -1205,22 +1069,22 @@ async function addLimit(remove) {
     delete u.bonus; save(true); renderUsers(); renderStats();
     setMsg(msg, "Bonus limit untuk " + id + " dihapus.", "ok"); return;
   }
-  const mu = clamp($("btLimMusic").value, 0, 100000, 0), me = clamp($("btLimMesh").value, 0, 100000, 0);
-  if (!mu && !me) { setMsg(msg, "Isi tambahan musik atau mesh minimal 1.", "err"); return; }
-  const b = u.bonus || (u.bonus = { music: 0, mesh: 0 });
-  b.music = Math.min(100000, (b.music || 0) + mu); b.mesh = Math.min(100000, (b.mesh || 0) + me);
+  const mu = clamp($("btLimMusic").value, 0, 100000, 0), ob = clamp($("btLimObfus").value, 0, 100000, 0);
+  if (!mu && !ob) { setMsg(msg, "Isi tambahan musik atau obfuscation minimal 1.", "err"); return; }
+  const b = u.bonus || (u.bonus = { music: 0, obfus: 0 });
+  b.music = Math.min(100000, (b.music || 0) + mu); b.obfus = Math.min(100000, (b.obfus || 0) + ob);
   save(true); renderUsers(); renderStats();
-  addLog("limit", "Limit ditambah untuk " + u.name + " (" + id + "): +" + mu + " musik, +" + me + " mesh. Total bonus: " + b.music + " musik, " + b.mesh + " mesh per hari");
+  addLog("limit", "Limit ditambah untuk " + u.name + " (" + id + "): +" + mu + " musik, +" + ob + " obfuscation. Total bonus: " + b.music + " musik, " + b.obfus + " obfuscation per hari");
   let note = "";
   if (E.running) {
-    try { await send(id, "Owner menambah limit kamu: +" + mu + " musik, +" + me + " mesh per hari.\nTotal limit sekarang: " + limitOf("music", u) + " musik, " + limitOf("mesh", u) + " mesh per hari."); note = " Pengguna sudah diberi tahu lewat bot."; }
+    try { await send(id, "Owner menambah limit kamu: +" + mu + " musik, +" + ob + " obfuscation per hari.\nTotal limit sekarang: " + limitOf("music", u) + " musik, " + limitOf("obfus", u) + " obfuscation per hari."); note = " Pengguna sudah diberi tahu lewat bot."; }
     catch (e) { note = " Pengguna belum diberi tahu (dia belum pernah memulai chat dengan bot)."; }
   }
-  setMsg(msg, "Bonus " + id + ": " + b.music + " musik, " + b.mesh + " mesh per hari (total limit " + limitOf("music", u) + " / " + limitOf("mesh", u) + ")." + note, "ok");
+  setMsg(msg, "Bonus " + id + ": " + b.music + " musik, " + b.obfus + " obfuscation per hari (total limit " + limitOf("music", u) + " / " + limitOf("obfus", u) + ")." + note, "ok");
 }
 function userAction(act, id) {
   const u = S.users[id]; if (!u) return;
-  if (act === "reset") { u.use = { day: wibDay(Date.now()), music: 0, mesh: 0 }; u.lastAt = 0; setMsg($("btUserMsg"), "Limit " + u.name + " direset.", "ok"); }
+  if (act === "reset") { u.use = { day: wibDay(Date.now()), music: 0, obfus: 0 }; u.lastAt = 0; setMsg($("btUserMsg"), "Limit " + u.name + " direset.", "ok"); }
   else if (act === "fill") { const i = $("btLimId"); if (i) { i.value = id; i.scrollIntoView({ block: "center" }); } return; }
   else if (act === "nobonus") { delete u.bonus; setMsg($("btUserMsg"), "Bonus limit " + u.name + " dihapus.", "ok"); }
   else if (act === "ban") { u.banned = !u.banned; setMsg($("btUserMsg"), u.name + (u.banned ? " diblokir." : " dibuka blokirnya."), "ok"); }
@@ -1239,6 +1103,7 @@ function initUI() {
   $("btToggle").addEventListener("click", () => (E.running ? stopBot() : startBot()));
   $("btTokenSave").addEventListener("click", saveToken);
   $("btCfgSave").addEventListener("click", saveCfg);
+  if ($("btPhotoSave")) { $("btPhotoSave").addEventListener("click", savePhoto); $("btPhotoClear").addEventListener("click", clearPhoto); }
   $("btUserSearch").addEventListener("input", renderUsers);
   if ($("btLimAdd")) { $("btLimAdd").addEventListener("click", () => addLimit(false)); $("btLimDel").addEventListener("click", () => addLimit(true)); }
   $("btUsers").addEventListener("click", (e) => { const b = e.target.closest("button[data-bt]"); if (b) userAction(b.dataset.bt, b.dataset.id); });
@@ -1260,4 +1125,4 @@ window.addEventListener("beforeunload", () => { unlock(); });
 window.addEventListener("bxbot:logout", () => { if (E.running) stopBot("Owner logout, bot dihentikan"); });
 window.addEventListener("bxbot:login", async () => { await cloudSync(); if (S.cfg.autoStart && TOKEN_RE.test(S.cfg.token) && !E.running) startBot(); });
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initUI); else initUI();
-window.BXBOT = { start: startBot, stop: stopBot, state: () => S, engine: E, buildGLB, makeMesh };   // untuk debugging di console
+window.BXBOT = { start: startBot, stop: stopBot, state: () => S, engine: E, obfuscate };   // untuk debugging di console

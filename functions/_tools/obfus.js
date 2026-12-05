@@ -5,11 +5,11 @@ export default String.raw`<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Obfus</title>
 <style>
-:root{color-scheme:dark;--bg:#11131a;--text:#f3f5fb;--muted:#a4a4a4;--line:rgba(255,255,255,.14);--g1:rgba(255,255,255,.08);--btn:#b6b6b6;--btn-ink:#11131a;--blob:rgba(111,111,111,.22)}
+:root{color-scheme:dark;--bg:#030b07;--text:#d9ffe8;--muted:rgba(190,255,215,.64);--line:rgba(95,224,160,.26);--g1:rgba(95,224,160,.08);--btn:#5fe0a0;--btn-ink:#03140a;--blob:rgba(95,224,160,.26)}
 *{box-sizing:border-box}html{background:transparent}body{margin:0;padding:4px 2px 24px;font:14px/1.5 system-ui,sans-serif;color:var(--text);background:transparent}html.autoh body{overflow:hidden}
 .wrap{max-width:980px;margin:auto}.kicker{font-size:11px;letter-spacing:.16em;color:var(--btn);font-weight:800}h1{font-size:clamp(25px,5vw,36px);margin:5px 0}p{color:var(--muted);margin:4px 0 18px}.panel{border:1px solid var(--line);background:var(--g1);border-radius:18px;padding:16px;margin-top:14px}label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-height:260px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.15);color:var(--text);padding:13px;font:12px/1.55 ui-monospace,monospace;outline:none}textarea:focus{border-color:var(--btn)}.out{min-height:240px}button{border:0;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer;background:var(--btn);color:var(--btn-ink);margin:8px 7px 0 0}button.secondary{background:var(--g1);color:var(--text);border:1px solid var(--line)}.hint{font-size:12px;color:var(--muted)}#status{font-size:12px;color:var(--btn);margin-top:9px}
 </style></head><body><main class="wrap"><div class="kicker">BAXDEV / LUA TOOLS</div><h1>Obfus Lua</h1><p>Samarkan nama variabel lokal dan rapikan kode Lua/Luau Roblox. Jalankan hasilnya di lingkungan uji terlebih dahulu.</p>
-<section class="panel"><label for="src">Kode Lua / Luau</label><textarea id="src" spellcheck="false" placeholder="Tempel kode Lua/Luau di sini..."></textarea><button id="run">Obfuscate</button><button class="secondary" id="clear">Bersihkan</button><div class="hint">Mode ringan: tidak mengenkripsi kode. Hindari kode yang memakai nama lokal secara dinamis atau bergantung pada debug.getlocal.</div></section>
+<section class="panel"><label for="src">Kode Lua / Luau</label><textarea id="src" spellcheck="false" placeholder="Tempel kode Lua/Luau di sini..."></textarea><button id="run">Obfuscate</button><button class="secondary" id="clear">Bersihkan</button><div class="hint">1 credit terpakai setiap kali Obfuscate berhasil dijalankan. Mode ringan: tidak mengenkripsi kode. Hindari kode yang memakai nama lokal secara dinamis atau bergantung pada debug.getlocal.</div></section>
 <section class="panel"><label for="out">Hasil obfuscation</label><textarea id="out" class="out" spellcheck="false" readonly placeholder="Hasil akan muncul di sini..."></textarea><button id="copy">Salin hasil</button><div id="status" role="status"></div></section></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -66,7 +66,24 @@ function obfuscate(code){
  }
  return result;
 }
-$('run').onclick=()=>{try{$('out').value=obfuscate($('src').value);$('status').textContent='Selesai. Uji hasil di Roblox Studio.'}catch(e){$('status').textContent=e.message}};
+const bxPend={};let bxSeq=0;
+function bxCharge(){
+ if(window.parent===window) return Promise.resolve({ok:false,message:'Tool ini hanya bisa dipakai lewat situs BAXDEV.'});
+ return new Promise(res=>{const id='c'+(++bxSeq);bxPend[id]=res;parent.postMessage({bx:'charge',id},'*');setTimeout(()=>{if(bxPend[id]){delete bxPend[id];res({ok:false,message:'Tidak ada jawaban dari halaman. Muat ulang halaman.'})}},20000)});
+}
+addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.bx==='charge'&&bxPend[e.data.id]){const f=bxPend[e.data.id];delete bxPend[e.data.id];f({ok:!!e.data.ok,message:String(e.data.message||'')})}});
+let busy=false;
+$('run').onclick=async()=>{
+ if(busy)return;
+ let result;
+ try{result=obfuscate($('src').value)}catch(e){$('status').textContent=e.message;return}
+ busy=true;$('status').textContent='Memeriksa credit...';
+ try{
+  const r=await bxCharge();
+  if(!r.ok){$('status').textContent=r.message||'Credit tidak cukup. Top up dulu untuk memakai Obfus.';return}
+  $('out').value=result;$('status').textContent='Selesai (1 credit terpakai). Uji hasil di Roblox Studio.';
+ }finally{busy=false}
+};
 $('clear').onclick=()=>{$('src').value='';$('out').value='';$('status').textContent=''};
 $('copy').onclick=async()=>{const v=$('out').value;if(!v){$('status').textContent='Belum ada hasil.';return}try{await navigator.clipboard.writeText(v);$('status').textContent='Hasil disalin.'}catch(e){$('out').select();document.execCommand('copy');$('status').textContent='Hasil disalin.'}};
 function applyBxTheme(data){if(!data||!/^#[0-9a-fA-F]{6}$/.test(data.bg)||!Array.isArray(data.p)||data.p.length!==3)return;const p=data.p.map(c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null);if(p.some(c=>!c))return;const rgb=c=>'rgb('+c.join(',')+')',rgba=(c,a)=>'rgba('+c.join(',')+','+a+')',r=document.documentElement.style,l=p[0];r.setProperty('--bg',data.bg);r.setProperty('--text',rgb(l));r.setProperty('--muted',rgba(l,.64));r.setProperty('--line',rgba(l,.17));r.setProperty('--g1',rgba(l,.08));r.setProperty('--btn',rgb(l));r.setProperty('--btn-ink',data.bg);r.setProperty('--blob',rgba(p[1],.26));if(data.scheme==='light'||data.scheme==='dark')r.setProperty('color-scheme',data.scheme)}

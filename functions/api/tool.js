@@ -19,9 +19,12 @@ export async function onRequestGet({ request }) {
   const html = Object.prototype.hasOwnProperty.call(TOOLS, url.searchParams.get("name")) ? TOOLS[url.searchParams.get("name")] : null;
   if (!html) return json({ ok: false, message: "Tool tidak ditemukan." }, 404);
 
-  // Tool dibayar pakai credit (1 credit per sesi, dipotong halaman). Server memastikan akun ini pernah punya credit / owner.
-  const gate = await requireCredit(request, url.searchParams.get("rid"), "granted");
-  if (gate) return gate;
+  // Mesh dan Obfus langsung terbuka (cukup login). Credit dipotong halaman hanya saat tool benar-benar dipakai.
+  // SkyBox 360 masih 1 credit per sesi, jadi server memastikan akun ini pernah punya credit / owner.
+  if (url.searchParams.get("name") === "skybox") {
+    const gate = await requireCredit(request, url.searchParams.get("rid"), "granted");
+    if (gate) return gate;
+  }
 
   return new Response(html, {
     headers: {
