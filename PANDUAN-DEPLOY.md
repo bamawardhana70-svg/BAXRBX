@@ -50,3 +50,8 @@ Atau CLI: `npx wrangler pages deploy . --project-name baxdev`
 - Menu Image to Mesh dan Obfus langsung terbuka (cukup login Google + Roblox User ID), tanpa kartu "Pakai 1 Credit". `/api/tool` tidak lagi mensyaratkan pernah punya credit untuk dua tool ini (SkyBox 360 tetap 1 credit per sesi).
 - Credit dipotong **saat dipakai**: Obfus = tiap kali tombol Obfuscate berhasil dijalankan; Image to Mesh = unduhan pertama tiap gambar (glTF dan OBJ dari gambar yang sama tidak dipotong lagi). Kalau credit habis, hasil tidak ditampilkan dan popup top up muncul. Owner tidak memakai credit.
 - Catatan: pemotongan credit dilakukan di halaman (sama seperti sistem credit sebelumnya), bukan di server.
+
+## Update: Speed lagu di bot + Library TXT
+- Bot: pilihan speed (1× sampai 4×) sekarang = kecepatan putar lagu, durasi memendek (10 menit di 2× jadi 5 menit) tanpa dipotong. `owner.html` memuat `lamejs` untuk encoder MP3.
+- Bot: perintah `/library` (atau tombol "Library TXT" di menu) mengirim file `library-judul-id.txt` berisi satu baris per musik: `judul = ID | speed Nx`. Hanya musik yang berhasil diupload lewat bot sejak versi ini (riwayat lama ikut jika masih ada). Maksimal 1000 entri per pengguna.
+- Web: tombol "Unduh TXT" di Library (di samping "Salin Semua") mengunduh file dengan format sama (termasuk speed). Jika mode Pilih Audio aktif dan ada yang dipilih, hanya yang dipilih.

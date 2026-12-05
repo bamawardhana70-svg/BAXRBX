@@ -5897,6 +5897,9 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                         <button type="button" class="lx-tool" id="lib-copyall-btn" onclick="copyAllPublished()" title="Salin Semua (ID = Nama)" aria-label="Salin Semua (ID = Nama)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="lib-tl">Salin Semua</span>
                         </button>
+                        <button type="button" class="lx-tool" id="lib-txt-btn" onclick="downloadLibraryTxt()" title="Unduh TXT (Judul = ID)" aria-label="Unduh TXT (Judul = ID)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><polyline points="9 15 12 18 15 15"/></svg><span class="lib-tl">Unduh TXT</span>
+                        </button>
                     </span>
                     <button type="button" class="lx-tool" onclick="openAccess()" title="Beri Akses Map / Teman" aria-label="Beri Akses Map / Teman"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="lib-tl">Akses Map</span></button>
                     <button type="button" class="lx-tool" id="lib-sel-btn" onclick="libSelToggleMode()" title="Pilih Beberapa Audio" aria-label="Pilih Beberapa Audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="lib-tl" id="lib-sel-lbl">Pilih Audio</span></button>
@@ -9489,6 +9492,22 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 const text = done.map(i => `${i.assetId} = ${i.name || 'Tanpa nama'}`).join('\n');
                 navigator.clipboard.writeText(text);
                 toast(`${done.length} data disalin!`, 'success');
+            }
+            // Unduh library sebagai file .txt, satu baris per audio: "judul = id". Jika mode Pilih Audio aktif dan ada yang dipilih, hanya yang dipilih.
+            function downloadLibraryTxt() {
+                let done = S.library.filter(i => libKind(i) === 'audio' && i.status === 'done' && i.assetId);
+                if (libSelMode && libSel.size) done = done.filter(i => libSel.has(String(i.id)));
+                if (!done.length) { toast('Belum ada audio yang dipublish', 'info'); return; }
+                const text = done.map(i => `${String(i.name || 'Tanpa nama').replace(/[\r\n]+/g, ' ').trim()} = ${i.assetId} | speed ${String(Number(i.speed) || 1).replace('.', ',')}x`).join('\r\n') + '\r\n';
+                const blob = new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'library-judul-id.txt';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                toast(`${done.length} data diunduh!`, 'success');
             }
             // ── BERI AKSES AUDIO KE MAP (multi audio x multi universe) ──
             const ACCESS_KEY = 'baxdev_universes';

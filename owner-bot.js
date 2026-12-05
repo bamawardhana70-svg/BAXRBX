@@ -452,7 +452,7 @@ const T = {
     "<b>Mulai</b>\n1. Kirim <code>/roblox ID_atau_username API_KEY</code> (hanya perlu untuk upload musik)\n2. Pilih menu di bawah, atau langsung kirim link YouTube\n\n" +
     "<b>Audio (YouTube)</b>\n/audio  kirim link YouTube\n/blastaudio  banyak link sekaligus (satu link per baris, maksimal 20)\nSetelah link terkirim, pilih speed lagu 1× sampai 4× (lagu dipercepat penuh, durasi memendek, tanpa dipotong).\n\n" +
     "<b>Obfuscation</b>\n/obfus  samarkan kode Lua / Luau (kirim kode sebagai teks atau file .lua / .txt)\n\n" +
-    "<b>Akun dan info</b>\n/roblox  simpan akun Roblox\n/akun  lihat akun tersimpan\n/status  sisa limit hari ini\n/riwayat  10 upload terakhir\n/antrean  cek antrean bot\n/userid  ambil ID Telegram kamu\n/ping  cek bot aktif\n/batal  batalkan perintah menunggu\n/logout  hapus akun dan API key kamu\n\n" +
+    "<b>Akun dan info</b>\n/roblox  simpan akun Roblox\n/akun  lihat akun tersimpan\n/status  sisa limit hari ini\n/riwayat  10 upload terakhir\n/library  unduh file .txt berisi semua musik (judul = ID)\n/antrean  cek antrean bot\n/userid  ambil ID Telegram kamu\n/ping  cek bot aktif\n/batal  batalkan perintah menunggu\n/logout  hapus akun dan API key kamu\n\n" +
     "API key dipakai hanya untuk upload ke akun Roblox kamu, dan pesan /roblox otomatis dihapus dari chat." +
     (S.cfg.welcome ? "\n\n" + esc(S.cfg.welcome) : ""),
   needLogin: () => "Akun Roblox belum diatur.\nKirim: <code>/roblox ID_atau_username API_KEY</code>",
@@ -507,6 +507,7 @@ async function startBot() {
       { command: "akun", description: "Lihat akun Roblox tersimpan" },
       { command: "status", description: "Lihat sisa limit" },
       { command: "riwayat", description: "10 upload terakhir" },
+      { command: "library", description: "Unduh file TXT daftar judul = ID" },
       { command: "antrean", description: "Cek antrean bot" },
       { command: "userid", description: "Ambil ID Telegram kamu" },
       { command: "ping", description: "Cek bot aktif" },
@@ -592,11 +593,12 @@ const cleanName = (s, fb) => (String(s || "").replace(/[\u0000-\u001f\u007f]+/g,
 const hhmm = () => new Date().toTimeString().slice(0, 5).replace(":", "");
 
 /* ───────────── Link YouTube, riwayat, menu tombol ───────────── */
-const MENU_CMDS = ["menu", "audio", "blastaudio", "obfus", "akun", "status", "riwayat", "antrean", "userid", "bantuan", "batal", "ping"];
+const MENU_CMDS = ["menu", "audio", "blastaudio", "obfus", "akun", "status", "riwayat", "library", "antrean", "userid", "bantuan", "batal", "ping"];
 const MENU_KB = { inline_keyboard: [
   [{ text: "Upload Audio", callback_data: "audio" }, { text: "Blast Audio", callback_data: "blastaudio" }],
   [{ text: "Obfuscation Lua", callback_data: "obfus" }, { text: "Akun Roblox", callback_data: "akun" }],
   [{ text: "Status Limit", callback_data: "status" }, { text: "Riwayat", callback_data: "riwayat" }],
+  [{ text: "Library TXT", callback_data: "library" }],
   [{ text: "Antrean", callback_data: "antrean" }, { text: "ID Telegram", callback_data: "userid" }],
   [{ text: "Bantuan", callback_data: "bantuan" }]
 ] };
@@ -605,7 +607,7 @@ const BACK_KB = { inline_keyboard: [[kb1("Kembali ke Menu", "menu")]] };
 const PEND_KB = { inline_keyboard: [[kb1("Batal", "batal")], [kb1("Kembali ke Menu", "menu")]] };
 const REFRESH_KB = (c) => ({ inline_keyboard: [[kb1("Segarkan", c), kb1("Menu", "menu")]] });
 const DONE_KB = { inline_keyboard: [[kb1("Riwayat", "riwayat"), kb1("Menu", "menu")]] };
-const LINKS_DONE_KB = { inline_keyboard: [[kb1("Riwayat", "riwayat"), kb1("Upload Audio", "audio")], [kb1("Menu", "menu")]] };
+const LINKS_DONE_KB = { inline_keyboard: [[kb1("Riwayat", "riwayat"), kb1("Upload Audio", "audio")], [kb1("Library TXT", "library"), kb1("Menu", "menu")]] };
 const OBFUS_DONE_KB = { inline_keyboard: [[kb1("Obfuscate Lagi", "obfus"), kb1("Menu", "menu")]] };
 // Balasan menu: kalau datang dari tombol, pesan yang sama diedit (hemat pesan); kalau dari ketikan, kirim baru.
 async function ui(m, text, kb) {
@@ -639,9 +641,18 @@ function extractLinks(text) {
   return out;
 }
 const shortLink = (l) => String(l).replace(/^https?:\/\/(www\.)?/i, "").slice(0, 38);
-function pushHist(u, kind, name, assetId) {
+const LIB_MAX = 1000;
+function pushLib(u, name, assetId, speed) {
+  if (!assetId) return;
+  u.lib = Array.isArray(u.lib) ? u.lib : [];
+  const id = String(assetId);
+  if (u.lib.some((x) => x.id === id)) return;
+  u.lib.push({ n: String(name || "Tanpa nama").replace(/[\r\n]+/g, " ").trim().slice(0, 100) || "Tanpa nama", id, sp: clamp(speed, 1, 4, 1), t: Date.now() });
+  if (u.lib.length > LIB_MAX) u.lib.splice(0, u.lib.length - LIB_MAX);
+}
+function pushHist(u, kind, name, assetId, speed) {
   u.hist = Array.isArray(u.hist) ? u.hist : [];
-  u.hist.unshift({ t: Date.now(), kind, name: String(name || "").slice(0, 40), assetId: assetId ? String(assetId) : "" });
+  u.hist.unshift({ t: Date.now(), kind, name: String(name || "").slice(0, 40), assetId: assetId ? String(assetId) : "", sp: clamp(speed, 1, 4, 1) });
   if (u.hist.length > 15) u.hist.length = 15;
 }
 async function fetchLinkAudio(url, slot, n, maxBytes) {
@@ -759,8 +770,9 @@ async function runLinks(j) {
       rollStats();
       const use = usageOf(u);
       use.music++; u.total.music = (u.total.music || 0) + 1; S.stats.music++; S.stats.totalMusic++;
-      pushHist(u, "musik", r.label, up.assetId);
-      r.st = up.assetId ? "berhasil, ID: <code>" + esc(up.assetId) + "</code>" : "terkirim, masih diproses Roblox";
+      pushHist(u, "musik", r.label, up.assetId, speed);
+      pushLib(u, r.label, up.assetId, speed);
+      r.st = up.assetId ? "berhasil, speed " + spdLabel(speed) + ", ID: <code>" + esc(up.assetId) + "</code>" : "terkirim (speed " + spdLabel(speed) + "), masih diproses Roblox";
       addLog("music", "Link audio " + (up.assetId ? "berhasil: " + r.label + " (" + up.assetId + ")" : "terkirim: " + r.label) + " [speed " + spdLabel(speed) + "]", j.id);
       ok++;
     } catch (e) {
@@ -917,6 +929,18 @@ async function onMessage(m) {
   if (cmd === "akun") {
     await ui(m, "<b>Akun Roblox</b>\n" + (u.robloxId ? esc(u.robloxName || "-") + " (" + esc(u.robloxId) + ")\nAPI key: tersimpan di bot\n\nKirim /logout untuk menghapus." : "Belum diatur.\nKirim: <code>/roblox ID_atau_username API_KEY</code>"), BACK_KB); return;
   }
+  if (cmd === "library" || cmd === "txt") {
+    const items = [], seen = new Set();
+    (Array.isArray(u.lib) ? u.lib : []).concat((Array.isArray(u.hist) ? u.hist : []).slice().reverse().filter((x) => x.assetId && x.kind === "musik").map((x) => ({ n: x.name, id: x.assetId, sp: x.sp }))).forEach((x) => {
+      if (!x || !x.id || seen.has(String(x.id))) return; seen.add(String(x.id)); items.push(x);
+    });
+    if (!items.length) { await ui(m, "<b>Library</b>\nBelum ada musik berhasil diupload lewat bot ini. Upload dulu lewat /audio atau /blastaudio.", BACK_KB); return; }
+    const txt = "\ufeff" + items.map((x) => String(x.n || "Tanpa nama").replace(/[\r\n]+/g, " ").trim() + " = " + x.id + " | speed " + spdLabel(clamp(x.sp, 1, 4, 1))).join("\r\n") + "\r\n";
+    try {
+      await tgFile("sendDocument", { chat_id: chat, caption: "Library kamu: " + items.length + " musik (format: judul = ID | speed)." }, "document", new Blob([txt], { type: "text/plain" }), "library-judul-id.txt");
+    } catch (e) { await send(chat, "Gagal mengirim file library: " + esc(maskKey(e && e.message, u))); }
+    return;
+  }
   if (cmd === "riwayat") {
     const h = Array.isArray(u.hist) ? u.hist : [];
     const okH = h.filter((x) => x.assetId), pendH = h.filter((x) => !x.assetId);
@@ -924,7 +948,7 @@ async function onMessage(m) {
     if (!h.length) t += "\nBelum ada upload.";
     else {
       if (okH.length) {
-        t += "\nID yang berhasil (ketuk ID untuk menyalin):\n" + okH.map((x, i) => (i + 1) + ". " + esc(x.kind) + " | " + esc(x.name || "-") + "\n    <code>" + esc(x.assetId) + "</code> | " + fmtTime(x.t)).join("\n");
+        t += "\nID yang berhasil (ketuk ID untuk menyalin):\n" + okH.map((x, i) => (i + 1) + ". " + esc(x.kind) + " | " + esc(x.name || "-") + (x.sp ? " | " + spdLabel(x.sp) : "") + "\n    <code>" + esc(x.assetId) + "</code> | " + fmtTime(x.t)).join("\n");
         t += "\n\nSemua ID:\n<code>" + okH.map((x) => esc(x.assetId)).join("\n") + "</code>";
       } else t += "\nBelum ada upload yang berhasil dengan ID.";
       if (pendH.length) t += "\n\nMasih diproses Roblox (cek Creator Hub):\n" + pendH.map((x) => "- " + esc(x.name || "-") + " | " + fmtTime(x.t)).join("\n");
