@@ -11367,10 +11367,10 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
                 const cl = document.body.classList;
                 return cl.contains('developer-mode') ? 'owner' : (cl.contains('premium-user') ? 'premium' : 'free');
             }
-            // Aksen diambil dari CSS halaman (--accent-blue) supaya selalu sama dengan nav, tombol, Shop, Library.
+            // Aksen diambil dari CSS halaman (--silver-hi, lime di tema utama) supaya sama dengan nav, tombol, Shop, Library.
             function toolPageAccent() {
                 try {
-                    const v = getComputedStyle(document.documentElement).getPropertyValue('--accent-blue').trim();
+                    const v = getComputedStyle(document.documentElement).getPropertyValue('--silver-hi').trim();
                     let m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(v);
                     if (m)
                         return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];

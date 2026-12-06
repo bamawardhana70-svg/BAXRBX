@@ -486,6 +486,7 @@ select,textarea.codebox{font:inherit}
       <div class="bt-grid" style="margin-top:12px">
         <div><label for="btMusic">Limit musik per hari</label><input id="btMusic" type="number" inputmode="numeric" min="0"><div class="bt-hint">0 = fitur musik dimatikan.</div></div>
         <div><label for="btObfusLim">Limit obfuscation per hari</label><input id="btObfusLim" type="number" inputmode="numeric" min="0"><div class="bt-hint">0 = fitur obfuscation dimatikan.</div></div>
+        <div><label for="btUcLim">Limit video UC per hari</label><input id="btUcLim" type="number" inputmode="numeric" min="0"><div class="bt-hint">0 = perintah /uc dimatikan. Owner tanpa limit.</div></div>
         <div><label for="btTotal">Batas total semua pengguna per hari</label><input id="btTotal" type="number" inputmode="numeric" min="1"></div>
         <div><label for="btCool">Jeda antar proses (detik)</label><input id="btCool" type="number" inputmode="numeric" min="0"></div>
         <div><label for="btMaxMb">Ukuran hasil audio maksimal (MB)</label><input id="btMaxMb" type="number" inputmode="numeric" min="1" max="20"><div class="bt-hint">Maksimal 20 MB (batas Telegram dan Roblox).</div></div>
@@ -503,8 +504,6 @@ select,textarea.codebox{font:inherit}
       <div class="msg" id="btPhotoMsg" role="status"></div>
       <div class="bt-sec">Operasional</div>
       <label class="sw"><input type="checkbox" id="btAuto"><span class="trk"></span><span class="tx">Mulai otomatis saat panel dibuka<small>Bot langsung jalan setelah owner login.</small></span></label>
-      <label class="sw"><input type="checkbox" id="btNotify" checked><span class="trk"></span><span class="tx">Beritahu semua pengguna saat bot hidup / mati<small>Bot mengirim pesan ke semua pengguna saat dimulai dan saat dihentikan lewat tombol. Pesan yang sama tidak dikirim lagi dalam 2 menit.</small></span></label>
-      <label class="sw"><input type="checkbox" id="btNotifyClose" checked><span class="trk"></span><span class="tx">Beritahu juga saat tab ditutup mendadak<small>Pesan "bot dimatikan" dikirim otomatis ke pengguna saat tab atau jendela panel ditutup atau di-refresh. Tidak terkirim jika browser crash atau HP kehabisan baterai.</small></span></label>
       <label class="sw"><input type="checkbox" id="btAwake"><span class="trk"></span><span class="tx">Tahan layar tetap menyala<small>Mencegah HP atau laptop tidur selagi bot aktif (jika browser mendukung).</small></span></label>
       <div style="margin-top:14px"><button class="btn primary" id="btCfgSave" type="button">Simpan pengaturan</button></div>
       <div class="msg" id="btCfgMsg" role="status"></div>

@@ -55,6 +55,19 @@ Atau CLI: `npx wrangler pages deploy . --project-name baxdev`
 - Bot: pilihan speed (1× sampai 4×) sekarang = kecepatan putar lagu, durasi memendek (10 menit di 2× jadi 5 menit) tanpa dipotong. `owner.html` memuat `lamejs` untuk encoder MP3.
 - Bot: perintah `/library` (atau tombol "Library TXT" di menu) mengirim file `library-judul-id.txt` berisi satu baris per musik: `judul = ID | speed Nx`. Hanya musik yang berhasil diupload lewat bot sejak versi ini (riwayat lama ikut jika masih ada). Maksimal 1000 entri per pengguna.
 - Web: tombol "Unduh TXT" di Library (di samping "Salin Semua") mengunduh file dengan format sama (termasuk speed). Jika mode Pilih Audio aktif dan ada yang dipilih, hanya yang dipilih.
-- Bot: perintah `/cek` (atau tombol "Cek Moderasi") mengecek status moderasi banyak Asset ID sekaligus (maksimal 300 per perintah). Kirim `/cek 123 456 789`, atau `/cek` lalu kirim daftar ID / file .txt (misalnya hasil /library), atau `/cek semua` untuk semua musik di library bot. Memakai API key Roblox pengguna (perlu izin asset:read). Hasil: ringkasan Disetujui / Direview / Ditolak; di atas 20 ID, detailnya dikirim sebagai `cek-moderasi.txt`. Otomatis melambat jika Roblox membalas 429.
-- Bot: saat bot dimulai dan saat dihentikan lewat tombol "Hentikan bot", semua pengguna (kecuali yang diblokir) otomatis dapat pesan "Bot aktif kembali" / "Bot sedang dimatikan". Bisa dimatikan di /owner > Bot Telegram > "Beritahu semua pengguna saat bot hidup / mati". Pesan jenis yang sama tidak dikirim lagi dalam 2 menit. Jika tab ditutup atau browser mati mendadak, pesan "mati" tidak bisa terkirim (browser tidak mengizinkan); pakai tombol Hentikan bot dulu.
-- Bot: jika tab /owner ditutup atau di-refresh saat bot aktif, pesan "Bot sedang dimatikan" otomatis dikirim ke pengguna (maksimal 150 pengguna, batas browser untuk pengiriman saat penutupan). Bisa dimatikan lewat opsi "Beritahu juga saat tab ditutup mendadak". Tidak terkirim jika browser crash, HP mati/kehabisan baterai, atau internet putus. Catatan: refresh panel saat bot aktif juga memicu pesan mati lalu pesan aktif.
+
+## Update: perintah /uc di bot Telegram (video dari link)
+- Di bot: `/uc LINK` (atau `/uc`, lalu kirim link). Bot mengambil video lewat API ucdrive (api.theresav.eu) dan **langsung mengirimnya sebagai video** ke chat. Tombol "Video UC" juga ada di /menu.
+- Endpoint baru `/api/uc-download` (hanya untuk bot owner, API key tidak pernah sampai ke browser). Opsional: isi env `THERESAV_API_KEY` di Cloudflare Pages (Settings > Variables and Secrets); kalau kosong dipakai key bawaan di `functions/api/uc-download.js`.
+- Batas video 50 MB (batas upload bot Telegram). Lebih dari itu bot membalas pesan gagal dan limit tidak berkurang. Kalau Telegram menolak format sebagai video, bot otomatis kirim sebagai file.
+- Limit baru `Limit video UC per hari` di /owner > Bot Telegram (default 5, 0 = dimatikan, owner tanpa limit).
+- **Deploy ulang seluruh folder** (termasuk `_worker.js`, `owner.html`, `owner-bot.js`).
+
+## Update: convert TikTok pakai API theresav
+- `/api/tiktok-download` sekarang memakai `https://api.theresav.eu/api/download/tiktok` (header `x-apikey`), tidak lagi tikwm.com. Key dibaca dari env `THERESAV_API_KEY` (opsional, sama dengan fitur /uc); kalau kosong dipakai key bawaan.
+- Kontrak ke client tidak berubah: tetap membalas byte audio + header `X-Audio-Title`. **Deploy ulang seluruh folder** termasuk `_worker.js`.
+
+## Update: tema hitam-hijau untuk tool Mesh dan Obfus
+- Penyebab tampil monokrom: (1) halaman utama mengirim aksen abu-abu (`--accent-blue`) ke iframe tool, sekarang yang dikirim `--silver-hi` (lime #8cfe00); (2) `_worker.js` masih berisi salinan lama tool Mesh dan Obfus (sebelum redesain), sekarang disinkronkan dari `functions/_tools/`.
+- Latar tool kini hitam kehijauan, tepi kaca, tombol, slider, dan sorotan memakai lime, sama dengan nav dan Shop. Skybox 360 tidak diubah.
+- **Deploy ulang seluruh folder** termasuk `_worker.js` dan `index.html`.

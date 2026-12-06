@@ -15,8 +15,8 @@ const clamp = (n, a, b, d) => { n = Number(n); return Number.isFinite(n) ? Math.
 
 /* ───────────── Data lokal ───────────── */
 const DEF_CFG = {
-  token: "", open: true, musicPerDay: 3, obfusPerDay: 10, totalPerDay: 300, cooldown: 20, maxMb: 15, blastMax: 10, photoCloud: 0,
-  ownerIds: "", autoStart: false, keepAwake: true, notify: true, notifyClose: true, welcome: "",
+  token: "", open: true, musicPerDay: 3, obfusPerDay: 10, ucPerDay: 5, totalPerDay: 300, cooldown: 20, maxMb: 15, blastMax: 10, photoCloud: 0,
+  ownerIds: "", autoStart: false, keepAwake: true, welcome: "",
   photoUrl: "", photoId: ""   // foto bot: photoCloud = waktu simpan foto di Firebase (node /botphoto, tanpa ID Telegram); photoUrl = link https; photoId = file_id lama
 };
 function loadState() {
@@ -26,7 +26,7 @@ function loadState() {
   s.cfg = Object.assign({}, DEF_CFG, s.cfg || {});
   delete s.cfg.mesh; delete s.cfg.meshPerDay;
   s.users = s.users && typeof s.users === "object" ? s.users : {};
-  s.stats = Object.assign({ day: 0, music: 0, obfus: 0, totalMusic: 0, totalObfus: 0 }, s.stats || {});
+  s.stats = Object.assign({ day: 0, music: 0, obfus: 0, uc: 0, totalMusic: 0, totalObfus: 0, totalUc: 0 }, s.stats || {});
   s.log = Array.isArray(s.log) ? s.log.slice(0, 120) : [];
   s.offset = Number(s.offset) || 0;
   return s;
@@ -77,7 +77,7 @@ function applyRemote(r) {
     }
     for (const id in S.users) if (!users[id]) users[id] = S.users[id];   // pengguna yang baru ada di perangkat ini tetap dipertahankan
     S.users = users;
-    if (r.stats && typeof r.stats === "object") S.stats = Object.assign({ day: 0, music: 0, obfus: 0, totalMusic: 0, totalObfus: 0 }, r.stats);
+    if (r.stats && typeof r.stats === "object") S.stats = Object.assign({ day: 0, music: 0, obfus: 0, uc: 0, totalMusic: 0, totalObfus: 0, totalUc: 0 }, r.stats);
     S.mod = Number(r.updatedAt) || Date.now();
     save(true);
   } finally { cloudBusy = false; }
@@ -422,26 +422,27 @@ async function resolveUsername(name) {
 /* ───────────── Limit ───────────── */
 const BLAST_CAP = () => BLAST_HARD;   // semua pengguna maksimal 20 link per perintah
 const isOwnerId = (id) => String(S.cfg.ownerIds || "").split(/[\s,]+/).filter(Boolean).indexOf(String(id)) > -1;
-function rollStats() { const d = wibDay(Date.now()); if (S.stats.day !== d) { S.stats.day = d; S.stats.music = 0; S.stats.obfus = 0; } }
+function rollStats() { const d = wibDay(Date.now()); if (S.stats.day !== d) { S.stats.day = d; S.stats.music = 0; S.stats.obfus = 0; S.stats.uc = 0; } }
 function usageOf(u) {
   const d = wibDay(Date.now());
-  if (!u.use || u.use.day !== d) u.use = { day: d, music: 0, obfus: 0 };
+  if (!u.use || u.use.day !== d) u.use = { day: d, music: 0, obfus: 0, uc: 0 };
+  if (typeof u.use.uc !== "number") u.use.uc = 0;
   if (typeof u.use.obfus !== "number") u.use.obfus = 0;
   if (typeof u.use.music !== "number") u.use.music = 0;
   return u.use;
 }
-const limitOf = (kind, u) => (kind === "music" ? clamp(S.cfg.musicPerDay, 0, 100000, 3) : clamp(S.cfg.obfusPerDay, 0, 100000, 10)) + (u && u.bonus ? clamp(u.bonus[kind], 0, 100000, 0) : 0);
-function newUser(id) { id = String(id); return S.users[id] || (S.users[id] = { id, name: "Telegram " + id, username: "", regAt: Date.now(), total: { music: 0, obfus: 0 }, banned: false }); }
+const limitOf = (kind, u) => (kind === "music" ? clamp(S.cfg.musicPerDay, 0, 100000, 3) : kind === "uc" ? clamp(S.cfg.ucPerDay, 0, 100000, 5) : clamp(S.cfg.obfusPerDay, 0, 100000, 10)) + (u && u.bonus ? clamp(u.bonus[kind], 0, 100000, 0) : 0);
+function newUser(id) { id = String(id); return S.users[id] || (S.users[id] = { id, name: "Telegram " + id, username: "", regAt: Date.now(), total: { music: 0, obfus: 0, uc: 0 }, banned: false }); }
 function checkLimit(u, kind, id) {
   if (u.busy) return "Masih ada proses yang berjalan. Tunggu selesai dulu.";
   if (isOwnerId(id)) return null;
   rollStats();
-  const use = usageOf(u), lim = limitOf(kind, u), label = kind === "music" ? "musik" : "obfuscation";
+  const use = usageOf(u), lim = limitOf(kind, u), label = kind === "music" ? "musik" : kind === "uc" ? "video UC" : "obfuscation";
   if (lim <= 0) return "Fitur " + label + " sedang dimatikan oleh owner.";
   const wait = clamp(S.cfg.cooldown, 0, 3600, 20) - (Date.now() - (u.lastAt || 0)) / 1000;
   if (wait > 0) return "Tunggu " + Math.ceil(wait) + " detik sebelum proses berikutnya.";
   if (use[kind] >= lim) return "Limit " + label + " hari ini sudah habis (" + use[kind] + "/" + lim + "). Reset tiap 00.00 WIB.";
-  if (S.stats.music + S.stats.obfus >= clamp(S.cfg.totalPerDay, 1, 1e6, 300)) return "Kuota harian bot sudah penuh. Coba lagi besok.";
+  if (S.stats.music + S.stats.obfus + (S.stats.uc || 0) >= clamp(S.cfg.totalPerDay, 1, 1e6, 300)) return "Kuota harian bot sudah penuh. Coba lagi besok.";
   return null;
 }
 
@@ -451,8 +452,9 @@ const T = {
     "<b>BAXDEV Bot</b>\nUpload musik dari link YouTube ke Roblox dan obfuscate kode Lua langsung dari Telegram.\n\n" +
     "<b>Mulai</b>\n1. Kirim <code>/roblox ID_atau_username API_KEY</code> (hanya perlu untuk upload musik)\n2. Pilih menu di bawah, atau langsung kirim link YouTube\n\n" +
     "<b>Audio (YouTube)</b>\n/audio  kirim link YouTube\n/blastaudio  banyak link sekaligus (satu link per baris, maksimal 20)\nSetelah link terkirim, pilih speed lagu 1× sampai 4× (lagu dipercepat penuh, durasi memendek, tanpa dipotong).\n\n" +
+    "<b>Video (UC)</b>\n/uc  kirim link, bot langsung mengirim videonya (maksimal 50 MB, batas Telegram). Bisa juga <code>/uc LINK</code> sekaligus.\n\n" +
     "<b>Obfuscation</b>\n/obfus  samarkan kode Lua / Luau (kirim kode sebagai teks atau file .lua / .txt)\n\n" +
-    "<b>Akun dan info</b>\n/roblox  simpan akun Roblox\n/akun  lihat akun tersimpan\n/status  sisa limit hari ini\n/riwayat  10 upload terakhir\n/library  unduh file .txt berisi semua musik (judul = ID)\n/cek  cek status moderasi banyak Asset ID sekaligus\n/antrean  cek antrean bot\n/userid  ambil ID Telegram kamu\n/ping  cek bot aktif\n/batal  batalkan perintah menunggu\n/logout  hapus akun dan API key kamu\n\n" +
+    "<b>Akun dan info</b>\n/roblox  simpan akun Roblox\n/akun  lihat akun tersimpan\n/status  sisa limit hari ini\n/riwayat  10 upload terakhir\n/library  unduh file .txt berisi semua musik (judul = ID)\n/antrean  cek antrean bot\n/userid  ambil ID Telegram kamu\n/ping  cek bot aktif\n/batal  batalkan perintah menunggu\n/logout  hapus akun dan API key kamu\n\n" +
     "API key dipakai hanya untuk upload ke akun Roblox kamu, dan pesan /roblox otomatis dihapus dari chat." +
     (S.cfg.welcome ? "\n\n" + esc(S.cfg.welcome) : ""),
   needLogin: () => "Akun Roblox belum diatur.\nKirim: <code>/roblox ID_atau_username API_KEY</code>",
@@ -463,6 +465,7 @@ const T = {
     return "<b>Status akun</b>\nRoblox: " + (u.robloxId ? esc(u.robloxName || "-") + " (" + esc(u.robloxId) + ")" : "belum diatur") +
       "\nMusik hari ini: " + use.music + (own ? " (tanpa limit)" : " dari " + m) +
       "\nObfuscation hari ini: " + use.obfus + (own ? " (tanpa limit)" : " dari " + k) +
+      "\nVideo UC hari ini: " + use.uc + (own ? " (tanpa limit)" : " dari " + limitOf("uc", u)) +
       (u.bonus && (u.bonus.music || u.bonus.obfus) ? "\nBonus dari owner: +" + (u.bonus.music || 0) + " musik, +" + (u.bonus.obfus || 0) + " obfuscation per hari" : "") + "\nReset limit: tiap 00.00 WIB";
   }
 };
@@ -486,59 +489,6 @@ async function holdAwake() {
 function releaseAwake() { try { E.wake && E.wake.release(); } catch (e) { /* abaikan */ } E.wake = null; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") holdAwake(); });
 
-/* ───────────── Pemberitahuan ke semua pengguna saat bot hidup / mati ───────────── */
-const NOTICE_GAP = 120000;   // jangan kirim jenis pemberitahuan yang sama lebih sering dari 2 menit (anti-spam saat tab dibuka-tutup)
-const NOTICE_TEXT = {
-  on: "<b>Bot aktif kembali</b>\nBot sudah online dan siap dipakai. Kirim /menu untuk mulai.",
-  off: "<b>Bot sedang dimatikan</b>\nBot dimatikan sementara oleh owner. Proses yang sedang berjalan bisa terhenti. Kamu akan dapat pemberitahuan lagi saat bot aktif."
-};
-async function broadcastNotice(kind) {
-  if (S.cfg.notify === false) return 0;
-  S.notice = S.notice && typeof S.notice === "object" ? S.notice : {};
-  if (Date.now() - (S.notice[kind] || 0) < NOTICE_GAP) return 0;
-  S.notice[kind] = Date.now(); if (kind === "off") S.notice.on = 0; save(true);
-  const ids = Object.keys(S.users).filter((id) => /^\d+$/.test(id) && !S.users[id].banned);
-  if (!ids.length) return 0;
-  setMsg($("btMsg"), "Mengirim pemberitahuan ke " + ids.length + " pengguna...");
-  let ok = 0;
-  for (const id of ids) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try { await send(id, NOTICE_TEXT[kind]); ok++; break; }
-      catch (e) { if (e && e.code === 429 && !attempt) { await sleep(2000); continue; } break; }   // 403 = pengguna memblokir bot, lewati
-    }
-    await sleep(60);
-  }
-  addLog("sistem", "Pemberitahuan bot " + (kind === "on" ? "aktif" : "mati") + " terkirim ke " + ok + " dari " + ids.length + " pengguna");
-  return ok;
-}
-// Tab / jendela ditutup mendadak: kirim pemberitahuan "mati" dengan fetch keepalive (tetap jalan walau halaman sudah ditutup).
-// Dikirim serentak tanpa menunggu hasil. Batas total body keepalive browser 64 KB, jadi maksimal CLOSE_MAX pengguna.
-const CLOSE_MAX = 150;
-let closeSent = false;
-function closeNotice() {
-  try {
-    if (closeSent || !E.running || E.stopping || S.cfg.notify === false || S.cfg.notifyClose === false) return;
-    if (!TOKEN_RE.test(String(S.cfg.token || ""))) return;
-    S.notice = S.notice && typeof S.notice === "object" ? S.notice : {};
-    if (Date.now() - (S.notice.off || 0) < NOTICE_GAP) return;
-    closeSent = true;
-    S.notice.off = Date.now(); S.notice.on = 0;   // setelah ini pesan "aktif" berikutnya selalu boleh terkirim
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* abaikan */ }
-    const ids = Object.keys(S.users).filter((id) => /^\d+$/.test(id) && !S.users[id].banned).slice(0, CLOSE_MAX);
-    const text = NOTICE_TEXT.off;
-    for (const id of ids) {
-      const body = new URLSearchParams({ chat_id: id, text, parse_mode: "HTML", disable_web_page_preview: "true" });
-      fetch("https://api.telegram.org/bot" + S.cfg.token + "/sendMessage", { method: "POST", body, keepalive: true }).catch(() => {});
-    }
-  } catch (e) { /* jangan ganggu penutupan halaman */ }
-}
-async function stopBotWithNotice() {
-  if (!E.running || E.stopping) return;
-  E.stopping = true;
-  try { await broadcastNotice("off"); } catch (e) { /* tetap matikan bot */ }
-  E.stopping = false;
-  stopBot();
-}
 async function startBot() {
   if (E.running) return;
   if (!cloudReady && !S.cloudOff) { try { await cloudSync(); } catch (e) { /* lanjut dengan data lokal */ } }
@@ -561,7 +511,6 @@ async function startBot() {
       { command: "status", description: "Lihat sisa limit" },
       { command: "riwayat", description: "10 upload terakhir" },
       { command: "library", description: "Unduh file TXT daftar judul = ID" },
-      { command: "cek", description: "Cek status moderasi banyak Asset ID" },
       { command: "antrean", description: "Cek antrean bot" },
       { command: "userid", description: "Ambil ID Telegram kamu" },
       { command: "ping", description: "Cek bot aktif" },
@@ -574,7 +523,7 @@ async function startBot() {
     renderStatus();
     return;
   }
-  closeSent = false; E.running = true; E.err = ""; E.startedAt = Date.now(); E.ctl = new AbortController();
+  E.running = true; E.err = ""; E.startedAt = Date.now(); E.ctl = new AbortController();
   beatOnce(); clearInterval(beat); beat = setInterval(beatOnce, 5000);
   holdAwake();
   setMsg($("btMsg"), "Bot aktif sebagai @" + E.me.username + ".", "ok");
@@ -582,7 +531,6 @@ async function startBot() {
   save(true);
   renderStatus();
   pollLoop(E.ctl);
-  broadcastNotice("on").then((n) => { if (n) setMsg($("btMsg"), "Bot aktif sebagai @" + E.me.username + ". Pemberitahuan terkirim ke " + n + " pengguna.", "ok"); }).catch(() => {});
 }
 function stopBot(reason) {
   const was = E.running;
@@ -630,7 +578,7 @@ function dispatchMessage(m) {
 
 function getUser(from) {
   const id = String(from.id);
-  const u = S.users[id] || (S.users[id] = { id, regAt: Date.now(), total: { music: 0, obfus: 0 }, banned: false });
+  const u = S.users[id] || (S.users[id] = { id, regAt: Date.now(), total: { music: 0, obfus: 0, uc: 0 }, banned: false });
   u.name = [from.first_name, from.last_name].filter(Boolean).join(" ") || u.name || id;
   u.username = from.username || "";
   u.seenAt = Date.now();
@@ -648,12 +596,13 @@ const cleanName = (s, fb) => (String(s || "").replace(/[\u0000-\u001f\u007f]+/g,
 const hhmm = () => new Date().toTimeString().slice(0, 5).replace(":", "");
 
 /* ───────────── Link YouTube, riwayat, menu tombol ───────────── */
-const MENU_CMDS = ["menu", "audio", "blastaudio", "obfus", "akun", "status", "riwayat", "library", "cek", "antrean", "userid", "bantuan", "batal", "ping"];
+const MENU_CMDS = ["menu", "audio", "blastaudio", "uc", "obfus", "akun", "status", "riwayat", "library", "antrean", "userid", "bantuan", "batal", "ping"];
 const MENU_KB = { inline_keyboard: [
   [{ text: "Upload Audio", callback_data: "audio" }, { text: "Blast Audio", callback_data: "blastaudio" }],
-  [{ text: "Obfuscation Lua", callback_data: "obfus" }, { text: "Akun Roblox", callback_data: "akun" }],
+  [{ text: "Video UC", callback_data: "uc" }, { text: "Obfuscation Lua", callback_data: "obfus" }],
+  [{ text: "Akun Roblox", callback_data: "akun" }],
   [{ text: "Status Limit", callback_data: "status" }, { text: "Riwayat", callback_data: "riwayat" }],
-  [{ text: "Library TXT", callback_data: "library" }, { text: "Cek Moderasi", callback_data: "cek" }],
+  [{ text: "Library TXT", callback_data: "library" }],
   [{ text: "Antrean", callback_data: "antrean" }, { text: "ID Telegram", callback_data: "userid" }],
   [{ text: "Bantuan", callback_data: "bantuan" }]
 ] };
@@ -915,6 +864,64 @@ function obfuscate(code){
  return result;
 }
 const OBFUS_MAX_BYTES = 2 * 1048576;   // kode Lua 2 MB sudah sangat besar; batas ini menjaga browser owner tidak macet
+const UC_MAX_BYTES = 50 * 1048576;   // batas upload bot Telegram
+const UC_DONE_KB = { inline_keyboard: [[kb1("Video Lagi", "uc"), kb1("Menu", "menu")]] };
+function startUc(chat, u, id, url) {
+  const deny = checkLimit(u, "uc", id);
+  if (deny) return send(chat, esc(deny));
+  if (E.queue.length >= MAX_QUEUE) return send(chat, "Antrean bot sedang penuh. Coba lagi beberapa menit lagi.");
+  u.busy = true; u.pend = null;
+  E.queue.push({ kind: "uc", chat, id, u, url, name: shortLink(url) });
+  renderStatus();
+  pump();
+}
+async function runUc(j) {
+  const { u, chat } = j;
+  let msg = null;
+  const upd = (t, kb) => (msg ? edit(chat, msg, t, kb ? { reply_markup: kb } : undefined).catch(() => {}) : Promise.resolve());
+  try {
+    msg = await send(chat, "<b>Diterima</b>\n" + esc(j.name) + "\nMengambil video...");
+    const res = await api("/api/uc-download", { method: "POST", json: { url: j.url } });
+    if (!res.ok) {
+      const info = await res.json().catch(() => null);
+      throw new Error((info && info.message) || "Server membalas HTTP " + res.status + ".");
+    }
+    const type = (res.headers.get("content-type") || "").toLowerCase();
+    if (!/^video\//.test(type)) {
+      const info = await res.json().catch(() => null);
+      throw new Error((info && info.message) || "Server tidak mengirim video.");
+    }
+    let title = "";
+    try { title = decodeURIComponent(res.headers.get("x-video-title") || ""); } catch (e) { title = ""; }
+    await upd("<b>Memproses</b>\n" + esc(j.name) + "\nMengunduh video ke bot...");
+    const raw = await res.blob();
+    if (!raw.size) throw new Error("Video kosong.");
+    if (raw.size > UC_MAX_BYTES) throw new Error("Video " + (raw.size / 1048576).toFixed(1) + " MB melebihi batas Telegram 50 MB.");
+    const blob = new Blob([raw], { type: type.split(";")[0] || "video/mp4" });
+    const base = String(title || "video").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50) || "video";
+    const ext = /webm/.test(type) ? ".webm" : /quicktime/.test(type) ? ".mov" : /matroska/.test(type) ? ".mkv" : ".mp4";
+    await upd("<b>Mengirim</b>\n" + esc(j.name) + "\n" + (raw.size / 1048576).toFixed(1) + " MB, mengunggah ke Telegram...");
+    const cap = (title ? esc(String(title).slice(0, 200)) + "\n" : "") + "Dikirim lewat bot BAXDEV";
+    let how = "video";
+    try {
+      await tgFile("sendVideo", { chat_id: chat, caption: cap, parse_mode: "HTML", supports_streaming: true }, "video", blob, base + ext);
+    } catch (e) {
+      if (e && (e.code === 401 || e.code === 403 || e.code === 429)) throw e;
+      how = "file";   // format tidak diterima sebagai video: kirim sebagai dokumen
+      await tgFile("sendDocument", { chat_id: chat, caption: cap, parse_mode: "HTML" }, "document", blob, base + ext);
+    }
+    rollStats();
+    const use = usageOf(u);
+    use.uc++; u.total.uc = (u.total.uc || 0) + 1; u.lastAt = Date.now(); S.stats.uc = (S.stats.uc || 0) + 1; S.stats.totalUc = (S.stats.totalUc || 0) + 1;
+    addLog("uc", "Video UC terkirim (" + how + ", " + (raw.size / 1048576).toFixed(1) + " MB): " + (title || j.name), j.id);
+    const left = isOwnerId(j.id) ? "tanpa limit" : Math.max(0, limitOf("uc", u) - use.uc) + " lagi hari ini";
+    await upd("<b>Video terkirim</b>\n" + esc(title || j.name) + "\nUkuran: " + (raw.size / 1048576).toFixed(1) + " MB" + (how === "file" ? "\nDikirim sebagai file karena format bukan video standar Telegram." : "") + "\n\nSisa video UC: " + left, UC_DONE_KB);
+  } catch (e) {
+    const reason = maskKey(e && e.message, u) || "Terjadi kesalahan.";
+    addLog("gagal", "Video UC gagal: " + reason, j.id);
+    if (msg) await upd("<b>Gagal</b>\n" + esc(j.name) + "\n" + esc(reason) + "\n\nLimit kamu tidak berkurang.", UC_DONE_KB); else send(chat, "<b>Gagal</b>\n" + esc(reason)).catch(() => {});
+  } finally { u.busy = false; save(); renderUsers(); renderStats(); }
+}
 function startObfus(chat, u, id, src, name) {
   const deny = checkLimit(u, "obfus", id);
   if (deny) return send(chat, esc(deny));
@@ -984,20 +991,6 @@ async function onMessage(m) {
   if (cmd === "akun") {
     await ui(m, "<b>Akun Roblox</b>\n" + (u.robloxId ? esc(u.robloxName || "-") + " (" + esc(u.robloxId) + ")\nAPI key: tersimpan di bot\n\nKirim /logout untuk menghapus." : "Belum diatur.\nKirim: <code>/roblox ID_atau_username API_KEY</code>"), BACK_KB); return;
   }
-  if (cmd === "cek" || cmd === "moderasi") {
-    const arg = cm && cm[2] ? String(cm[2]).trim() : "";
-    const lib = () => (Array.isArray(u.lib) ? u.lib : []).map((x) => String(x.id));
-    let ids = /^(semua|all)$/i.test(arg) ? Array.from(new Set(lib())) : parseIds(arg);
-    if (ids.length) {
-      if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang ID-nya."); return; }
-      const notes = [];
-      if (ids.length > CEK_MAX) { notes.push((ids.length - CEK_MAX) + " ID dilewati (maksimal " + CEK_MAX + " per perintah)"); ids = ids.slice(0, CEK_MAX); }
-      await runCek(chat, u, id, ids, notes); return;
-    }
-    if (/^(semua|all)$/i.test(arg)) { await ui(m, "<b>Cek moderasi</b>\nLibrary bot masih kosong. Kirim ID-nya langsung, contoh: <code>/cek 123456789 987654321</code>", BACK_KB); return; }
-    u.pend = { mode: "cek", at: Date.now() };
-    await ui(m, "<b>Cek moderasi</b>\nKirim banyak Asset ID sekaligus (pisahkan dengan baris baru, spasi, atau koma, maksimal " + CEK_MAX + "). Bisa juga kirim file .txt, misalnya hasil /library.\n\nAtau kirim <code>/cek semua</code> untuk mengecek semua musik di library bot.", PEND_KB); return;
-  }
   if (cmd === "library" || cmd === "txt") {
     const items = [], seen = new Set();
     (Array.isArray(u.lib) ? u.lib : []).concat((Array.isArray(u.hist) ? u.hist : []).slice().reverse().filter((x) => x.assetId && x.kind === "musik").map((x) => ({ n: x.name, id: x.assetId, sp: x.sp }))).forEach((x) => {
@@ -1023,6 +1016,15 @@ async function onMessage(m) {
       if (pendH.length) t += "\n\nMasih diproses Roblox (cek Creator Hub):\n" + pendH.map((x) => "- " + esc(x.name || "-") + " | " + fmtTime(x.t)).join("\n");
     }
     await ui(m, t, REFRESH_KB("riwayat")); return;
+  }
+  if (cmd === "uc") {
+    const links = extractLinks(cm && cm[2] || "");
+    if (links.length) {
+      if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang link-nya."); return; }
+      await startUc(chat, u, id, links[0]); return;
+    }
+    u.pend = { mode: "uc", at: Date.now() };
+    await ui(m, "<b>Video UC</b>\nKirim link sekarang. Bot mengambil videonya lalu langsung mengirimnya ke chat ini (maksimal 50 MB).\n\nContoh: <code>/uc https://drive.google.com/...</code>", PEND_KB); return;
   }
   if (cmd === "obfus" || cmd === "obfuscate" || cmd === "obfuscation") {
     const inline = cm && cm[2] ? String(cm[2]).trim() : "";
@@ -1050,19 +1052,6 @@ async function onMessage(m) {
   const pendMode = u.pend && Date.now() - u.pend.at < 300000 ? u.pend.mode : "";
   if (!pendMode) u.pend = null;
   const luaDoc = luaDocInfo(m);
-  if (pendMode === "cek" && (text || luaDoc)) {
-    if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang ID-nya."); return; }
-    let src = text;
-    if (luaDoc) {
-      try { src = await (await downloadTg(luaDoc.file.file_id, 2 * 1048576)).text(); }
-      catch (e) { await send(chat, "File tidak bisa dibaca: " + esc((e && e.message) || "gagal mengunduh") + ".", { reply_markup: PEND_KB }); return; }
-    }
-    let ids = parseIds(src);
-    if (!ids.length) { await send(chat, "Tidak ada Asset ID yang terbaca. Kirim angka ID (minimal 5 digit).", { reply_markup: PEND_KB }); return; }
-    const notes = [];
-    if (ids.length > CEK_MAX) { notes.push((ids.length - CEK_MAX) + " ID dilewati (maksimal " + CEK_MAX + " per perintah)"); ids = ids.slice(0, CEK_MAX); }
-    await runCek(chat, u, id, ids, notes); return;
-  }
   // Mode obfuscation: teks apa pun dianggap kode (termasuk yang berisi link), file .lua/.txt diunduh dulu.
   if (luaDoc || (pendMode === "obfus" && text)) {
     if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang kode atau file-nya."); return; }
@@ -1073,6 +1062,12 @@ async function onMessage(m) {
     } else await startObfus(chat, u, id, { text }, "Kode " + hhmm());
     return;
   }
+  if (pendMode === "uc" && text) {
+    const ucLinks = extractLinks(text);
+    if (!ucLinks.length) { await send(chat, "Kirim link (diawali https://) untuk /uc.", { reply_markup: PEND_KB }); return; }
+    if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang link-nya."); return; }
+    await startUc(chat, u, id, ucLinks[0]); return;
+  }
   const msgLinks = extractLinks(text);
   if (msgLinks.length && msgLinks.some(linkKind)) {
     if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang link-nya."); return; }
@@ -1081,7 +1076,7 @@ async function onMessage(m) {
   }
   if (msgLinks.length) { await send(chat, "Link itu tidak didukung. Bot ini hanya menerima link YouTube (TikTok tidak didukung).", { reply_markup: BACK_KB }); return; }
   if (pendMode && text) { await send(chat, "Kirim link YouTube.", { reply_markup: PEND_KB }); return; }
-  if (text || m.sticker || m.video || m.voice || m.audio || m.photo || m.document) await send(chat, "Kirim link YouTube untuk upload musik, atau /obfus untuk obfuscation kode Lua. Ketik /menu untuk pilihan.\n\nBot ini tidak lagi menerima file audio atau gambar.", { reply_markup: MENU_KB });
+  if (text || m.sticker || m.video || m.voice || m.audio || m.photo || m.document) await send(chat, "Kirim link YouTube untuk upload musik, /uc untuk video dari link, atau /obfus untuk obfuscation kode Lua. Ketik /menu untuk pilihan.\n\nBot ini tidak lagi menerima file audio atau gambar.", { reply_markup: MENU_KB });
 }
 
 async function cmdRoblox(chat, m, u, args) {
@@ -1107,60 +1102,6 @@ async function cmdRoblox(chat, m, u, args) {
     "\n\nSekarang kirim link YouTube untuk upload musik.");
 }
 
-/* ───────────── Cek moderasi banyak ID ───────────── */
-const CEK_MAX = 300, CEK_BATCH = 40, CEK_SLOW_BATCH = 20, CEK_SLOW_GAP = 20000, CEK_ROUNDS = 6;
-const CEK_RUN = new Set();   // di memori saja, tidak ikut tersimpan
-const CEK_LABEL = { Approved: "Disetujui", Reviewing: "Direview", Rejected: "Ditolak", Unknown: "Tidak diketahui" };
-function parseIds(text) { return Array.from(new Set(String(text || "").match(/\d{5,19}/g) || [])); }
-async function runCek(chat, u, id, ids, notes) {
-  if (!u.robloxId || !u.apiKey) { await send(chat, T.needLogin()); return; }
-  if (CEK_RUN.has(id)) { await send(chat, "Pengecekan sebelumnya masih berjalan. Tunggu selesai dulu."); return; }
-  CEK_RUN.add(id); u.pend = null;
-  const total = ids.length;
-  const byId = new Map(), tries = new Map();
-  let msg = null;
-  try {
-    msg = await send(chat, "<b>Cek moderasi</b>\nMengecek " + total + " Asset ID...");
-    const isLimited = (x) => x && !x.ok && (x.rateLimited === true || /Terlalu banyak/i.test(x.reason || ""));
-    let queue = ids.slice(), slow = false, lastStart = 0, lastEdit = 0;
-    while (queue.length) {
-      if (slow) { const wait = lastStart + CEK_SLOW_GAP - Date.now(); if (wait > 0) await sleep(wait); }
-      lastStart = Date.now();
-      const batch = queue.splice(0, slow ? CEK_SLOW_BATCH : CEK_BATCH);
-      const res = await api("/api/roblox-asset-check", { method: "POST", json: { apiKey: u.apiKey, assetIds: batch } });
-      const data = await res.json().catch(() => ({}));
-      if (!Array.isArray(data.items)) throw new Error(maskKey(data.message || "Gagal mengecek status (HTTP " + res.status + ").", u));
-      let hit = false;
-      data.items.forEach((x) => {
-        const n = (tries.get(x.id) || 0) + 1; tries.set(x.id, n);
-        if (isLimited(x) && n < CEK_ROUNDS) { hit = true; queue.push(x.id); } else byId.set(x.id, x);
-      });
-      if (hit) slow = true;
-      if (msg && Date.now() - lastEdit > 2500) { lastEdit = Date.now(); edit(chat, msg, "<b>Cek moderasi</b>\nSelesai " + byId.size + " dari " + total + (slow ? "\nMenunggu batas Roblox..." : "") + "...").catch(() => {}); }
-    }
-    const items = ids.map((i) => byId.get(i)).filter(Boolean);
-    const cnt = (st) => items.filter((x) => x.ok && x.state === st).length;
-    const failed = items.filter((x) => !x.ok).length, unk = cnt("Unknown");
-    const rejected = items.filter((x) => x.ok && x.state === "Rejected");
-    const lineOf = (x) => x.ok ? (x.name ? x.name.replace(/[\r\n]+/g, " ") + " = " : "") + x.id + " | " + CEK_LABEL[x.state] + (x.type ? " | " + x.type : "") : x.id + " | Gagal: " + (x.reason || "tidak bisa dicek");
-    let t = "<b>Hasil cek moderasi</b> (" + items.length + " ID)\nDisetujui: " + cnt("Approved") + "\nDireview: " + cnt("Reviewing") + "\nDitolak: " + cnt("Rejected") + (unk ? "\nTidak diketahui: " + unk : "") + (failed ? "\nGagal dicek: " + failed : "");
-    if (notes && notes.length) t += "\n\n" + esc(notes.join(". ")) + ".";
-    if (items.length <= 20) t += "\n\n" + items.map((x) => esc(lineOf(x))).join("\n");
-    if (rejected.length && rejected.length <= 30) t += "\n\nID ditolak:\n<code>" + rejected.map((x) => esc(x.id)).join("\n") + "</code>";
-    if (msg) await edit(chat, msg, t.slice(0, 4000), { reply_markup: BACK_KB }).catch(() => send(chat, t.slice(0, 4000), { reply_markup: BACK_KB }));
-    else await send(chat, t.slice(0, 4000), { reply_markup: BACK_KB });
-    if (items.length > 20) {
-      const file = "\ufeff" + items.map(lineOf).join("\r\n") + "\r\n";
-      await tgFile("sendDocument", { chat_id: chat, caption: "Detail status moderasi " + items.length + " ID." }, "document", new Blob([file], { type: "text/plain" }), "cek-moderasi.txt");
-    }
-    addLog("cek", "Cek moderasi " + items.length + " ID: " + cnt("Approved") + " ok, " + cnt("Rejected") + " ditolak", id);
-  } catch (e) {
-    const reason = maskKey(e && e.message, u) || "Terjadi kesalahan.";
-    addLog("gagal", "Cek moderasi gagal: " + reason, id);
-    await send(chat, "<b>Cek moderasi gagal</b>\n" + esc(reason)).catch(() => {});
-  } finally { CEK_RUN.delete(id); }
-}
-
 function pump() {
   while (E.active < MAX_ACTIVE && E.queue.length) {
     const j = E.queue.shift();
@@ -1172,6 +1113,7 @@ function pump() {
 async function runJob(j) {
   if (j.kind === "links") return runLinks(j);
   if (j.kind === "obfus") return runObfus(j);
+  if (j.kind === "uc") return runUc(j);
 }
 
 /* ───────────── Tampilan owner ───────────── */
@@ -1198,7 +1140,7 @@ function renderStats() {
   rollStats();
   const users = Object.values(S.users);
   $("btStUsers").textContent = users.filter((u) => u.robloxId).length;
-  $("btStToday").textContent = S.stats.music + S.stats.obfus;
+  $("btStToday").textContent = S.stats.music + S.stats.obfus + (S.stats.uc || 0);
   $("btStMusic").textContent = S.stats.totalMusic;
   $("btStObfus").textContent = S.stats.totalObfus || 0;
 }
@@ -1230,16 +1172,16 @@ function fillForm() {
   const c = S.cfg;
   $("btToken").value = c.token;
   if ($("btCloud")) $("btCloud").checked = !S.cloudOff;
-  $("btOpen").checked = !!c.open; $("btAuto").checked = !!c.autoStart; $("btAwake").checked = !!c.keepAwake; if ($("btNotify")) $("btNotify").checked = c.notify !== false; if ($("btNotifyClose")) $("btNotifyClose").checked = c.notifyClose !== false;
-  $("btMusic").value = c.musicPerDay; $("btObfusLim").value = c.obfusPerDay; $("btTotal").value = c.totalPerDay; $("btCool").value = c.cooldown; $("btMaxMb").value = c.maxMb;
+  $("btOpen").checked = !!c.open; $("btAuto").checked = !!c.autoStart; $("btAwake").checked = !!c.keepAwake;
+  $("btMusic").value = c.musicPerDay; $("btObfusLim").value = c.obfusPerDay; if ($("btUcLim")) $("btUcLim").value = c.ucPerDay; $("btTotal").value = c.totalPerDay; $("btCool").value = c.cooldown; $("btMaxMb").value = c.maxMb;
   $("btOwnerIds").value = c.ownerIds; $("btWelcome").value = c.welcome;
   if ($("btPhotoUrl")) $("btPhotoUrl").value = c.photoUrl || "";
   renderPhotoState();
 }
 function saveCfg() {
   const c = S.cfg;
-  c.open = $("btOpen").checked; c.autoStart = $("btAuto").checked; c.keepAwake = $("btAwake").checked; if ($("btNotify")) c.notify = $("btNotify").checked; if ($("btNotifyClose")) c.notifyClose = $("btNotifyClose").checked;
-  c.musicPerDay = clamp($("btMusic").value, 0, 100000, 3); c.obfusPerDay = clamp($("btObfusLim").value, 0, 100000, 10);
+  c.open = $("btOpen").checked; c.autoStart = $("btAuto").checked; c.keepAwake = $("btAwake").checked;
+  c.musicPerDay = clamp($("btMusic").value, 0, 100000, 3); c.obfusPerDay = clamp($("btObfusLim").value, 0, 100000, 10); if ($("btUcLim")) c.ucPerDay = clamp($("btUcLim").value, 0, 100000, 5);
   c.totalPerDay = clamp($("btTotal").value, 1, 1e6, 300); c.cooldown = clamp($("btCool").value, 0, 3600, 20); c.maxMb = clamp($("btMaxMb").value, 1, 20, 15);
   c.ownerIds = String($("btOwnerIds").value || "").replace(/[^\d,\s]/g, "").trim(); c.welcome = String($("btWelcome").value || "").trim().slice(0, 300);
   save(true); fillForm();
@@ -1363,7 +1305,7 @@ function initUI() {
     $("btCloudPull").addEventListener("click", () => cloudForce("pull"));
     $("btCloudPush").addEventListener("click", () => cloudForce("push"));
   }
-  $("btToggle").addEventListener("click", () => (E.running ? stopBotWithNotice() : startBot()));
+  $("btToggle").addEventListener("click", () => (E.running ? stopBot() : startBot()));
   $("btTokenSave").addEventListener("click", saveToken);
   $("btCfgSave").addEventListener("click", saveCfg);
   if ($("btPhotoSave")) { $("btPhotoSave").addEventListener("click", savePhoto); $("btPhotoClear").addEventListener("click", clearPhoto); }
@@ -1384,9 +1326,7 @@ function initUI() {
   });
   setInterval(() => { if (document.visibilityState === "visible") { renderStatus(); renderStats(); } }, 2000);
 }
-window.addEventListener("beforeunload", () => { closeNotice(); unlock(); });
-window.addEventListener("pagehide", () => { closeNotice(); });
-window.addEventListener("pageshow", (ev) => { if (ev.persisted) closeSent = false; });
+window.addEventListener("beforeunload", () => { unlock(); });
 window.addEventListener("bxbot:logout", () => { if (E.running) stopBot("Owner logout, bot dihentikan"); });
 window.addEventListener("bxbot:login", async () => { await cloudSync(); if (S.cfg.autoStart && TOKEN_RE.test(S.cfg.token) && !E.running) startBot(); });
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initUI); else initUI();

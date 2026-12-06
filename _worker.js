@@ -398,19 +398,20 @@ const __default = `<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000'/%3E%3Cpath d='M32 10 54 32 32 54 10 32Z' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M17.5 26.5 37.5 46.5M24.5 19.5 44.5 39.5M17.5 37.5 37.5 17.5M24.5 44.5 44.5 24.5' stroke='%23fff' stroke-opacity='.6' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg1:#000;--bg2:#101010;
-  --glass:rgba(255,255,255,.07);--glass-hi:rgba(255,255,255,.16);
-  --rim-hi:rgba(255,255,255,.6);--rim-lo:rgba(255,255,255,.14);
-  --ink:#fff;--ink-2:rgba(255,255,255,.74);--track:rgba(255,255,255,.17);
-  --accent:#fff;--accent-ink:#000;
-  --orb1:#a8a8a8;--orb2:#707070;--orb3:#c4c4c4;--orb4:#4c4c4c;
+  --bg1:#040a03;--bg2:#0b1507;
+  --glass:rgba(140,254,0,.06);--glass-hi:rgba(140,254,0,.16);
+  --rim-hi:rgba(140,254,0,.6);--rim-lo:rgba(140,254,0,.22);
+  --ink:#fff;--ink-2:rgba(236,248,224,.78);--track:rgba(140,254,0,.2);
+  --accent:#8cfe00;--accent-ink:#0a0a0a;
+  --orb1:#8cfe00;--orb2:#4a8a00;--orb3:#b6ff4d;--orb4:#2a4d00;
   --lift:0 26px 64px rgba(0,0,0,.5);--well:rgba(0,0,0,.4);
 }
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:transparent}
-body{margin:0;min-height:100vh;min-height:100dvh;overflow-x:hidden;background:transparent;color:var(--ink);
+html.autoh,html.autoh body{overflow:hidden}
+body{margin:0;overflow-x:hidden;background:transparent;color:var(--ink);
   font:15px/1.5 "SF Pro Display","SF Pro Text",-apple-system,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
 body::before{display:none}
 @keyframes drift{from{transform:translate3d(-2%,-1%,0) rotate(0)}to{transform:translate3d(3%,2%,0) rotate(9deg)}}
@@ -452,7 +453,7 @@ h1{margin:14px 0 8px;font-size:clamp(34px,6vw,56px);font-weight:300;letter-spaci
 .model3d-file-meta{display:block;margin-top:4px;color:var(--ink-2);font-size:12px}
 
 /* preview */
-.model3d-viewport{position:relative;height:clamp(320px,60vh,560px);overflow:hidden;border-radius:24px;touch-action:none;
+.model3d-viewport{position:relative;height:clamp(300px,56vw,520px);overflow:hidden;border-radius:24px;touch-action:none;
   background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.18),transparent 62%),var(--well);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px var(--rim-lo),inset 0 -30px 60px rgba(0,0,0,.12)}
@@ -506,7 +507,7 @@ h1{margin:14px 0 8px;font-size:clamp(34px,6vw,56px);font-weight:300;letter-spaci
   box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.3),0 10px 26px rgba(0,0,0,.28)}
 .model3d-new{margin-top:14px}
 .model3d-export-note{margin:0;color:var(--ink-2);font-size:12px;line-height:1.55}
-@media(max-width:520px){.model3d-export .btn{flex:1 1 100%}.model3d-viewport{height:clamp(280px,56vh,420px)}}
+@media(max-width:520px){.model3d-export .btn{flex:1 1 100%}.model3d-viewport{height:clamp(260px,80vw,400px)}}
 
 .model3d-target button{font-size:12px;padding-inline:4px}
 .opt-meter{display:grid;gap:8px;padding:14px;border-radius:20px;background:var(--well);box-shadow:inset 0 1px 3px rgba(0,0,0,.2),inset 0 0 0 1px var(--rim-lo)}
@@ -1188,23 +1189,27 @@ function resetModel3D() {
   updateModel3DOptimizeUI(0);
   setModel3DStatus('Pilih gambar untuk membuat mesh 3D.');
   syncModel3DActions();
-  window.scrollTo({top:0,behavior:'smooth'});
+  if(window.parent!==window)window.parent.postMessage({bx:'top'},'*');else window.scrollTo({top:0,behavior:'smooth'});
 }
 /* Tema dari halaman induk: warna dasar + palet 3 warna (terang, sedang, gelap). */
-function applyBxTheme(data) {
-  if(!data||!/^#[0-9a-fA-F]{6}$/.test(data.bg)||!Array.isArray(data.p)||data.p.length!==3) return;
-  const p=data.p.map(color=>Array.isArray(color)&&color.length===3?color.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null);
-  if(p.some(color=>!color)) return;
+function applyBxTheme(data){
+  if(!data||!/^#[0-9a-fA-F]{6}$/.test(data.bg)||!Array.isArray(data.p)||data.p.length!==3)return;
+  const p=data.p.map(c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null);
+  if(p.some(c=>!c))return;
   const base=[1,3,5].map(i=>parseInt(data.bg.substr(i,2),16));
   const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
-  const rgb=color=>'rgb('+color.join(',')+')',rgba=(color,alpha)=>'rgba('+color.join(',')+','+alpha+')';
-  const set=(name,value)=>document.documentElement.style.setProperty(name,value);
+  const rgb=c=>'rgb('+c.join(',')+')',rgba=(c,a)=>'rgba('+c.join(',')+','+a+')';
+  const set=(n,v)=>document.documentElement.style.setProperty(n,v);
+  const strong=data.role==='owner'||data.role==='premium';
   set('--bg1',data.bg);set('--bg2',rgb(mix(base,p[2],.16)));
   set('--orb1',rgb(p[1]));set('--orb2',rgb(p[2]));set('--orb3',rgb(p[0]));set('--orb4',rgb(mix(p[2],base,.5)));
   set('--accent',rgb(p[0]));set('--accent-ink',data.bg);
-  set('--glass',rgba(p[0],.07));set('--glass-hi',rgba(p[0],.16));set('--rim-hi',rgba(p[0],.6));set('--rim-lo',rgba(p[0],.16));
-  set('--track',rgba(p[0],.17));set('--ink-2',rgba(p[0],.74));
-  if(data.scheme==='light'||data.scheme==='dark') set('color-scheme',data.scheme);
+  if(Array.isArray(data.accent)&&data.accent.length===3){const ac=data.accent.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0))));set('--accent',rgb(ac));set('--accent-ink','#0a0a0a');set('--orb1',rgb(ac));set('--orb2',rgb(mix(ac,base,.5)));set('--orb3',rgb(mix(ac,[255,255,255],.35)));set('--orb4',rgb(mix(ac,base,.78)))}
+  set('--glass',rgba(p[0],strong?.08:.07));set('--glass-hi',rgba(p[0],strong?.18:.16));set('--rim-hi',rgba(p[0],.6));set('--rim-lo',rgba(p[0],strong?.24:.16));
+  set('--track',rgba(p[0],.17));set('--ink',rgb(p[0]));set('--ink-2',rgba(p[0],.74));
+  const ac2=Array.isArray(data.accent)&&data.accent.length===3?data.accent.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null;
+  if(ac2){set('--bg1',rgb(mix(base,ac2,.05)));set('--bg2',rgb(mix(base,ac2,.1)));set('--glass',rgba(ac2,.07));set('--glass-hi',rgba(ac2,.17));set('--rim-hi',rgba(ac2,.6));set('--rim-lo',rgba(ac2,.24));set('--track',rgba(ac2,.2));set('--ink-2',rgba(mix(p[0],ac2,.22),.8))}
+  if(data.scheme==='light'||data.scheme==='dark')set('color-scheme',data.scheme);
 }
 window.addEventListener('message',event=>{
   if(event.source===window.parent&&event.data&&event.data.bx==='theme') applyBxTheme(event.data);
@@ -1236,6 +1241,24 @@ updateModel3DOptimizeUI(0);syncModel3DActions();
   document.querySelectorAll('.model3d-control input[type=range]').forEach(el=>{paint(el);el.addEventListener('input',()=>paint(el))});
 })();
 
+
+/* Satu scroll: tinggi iframe mengikuti isi (induk memakai pesan bx:height), jadi hanya halaman utama yang di-scroll. */
+(function(){
+  if(window.parent===window)return;
+  document.documentElement.classList.add('autoh');
+  let last=0;
+  const measure=()=>{const b=document.body,r=b.getBoundingClientRect();let m=Math.max(r.height,b.scrollHeight);
+    for(const c of b.children){const cr=c.getBoundingClientRect();if(cr.height)m=Math.max(m,cr.bottom-r.top)}
+    const cs=getComputedStyle(b);return Math.ceil(m+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0))};
+  const send=force=>{const h=measure();if(h>0&&(force===true||h!==last)){last=h;window.parent.postMessage({bx:'height',h:h},'*')}};
+  new ResizeObserver(()=>send()).observe(document.body);
+  new ResizeObserver(()=>send()).observe(document.documentElement);
+  addEventListener('resize',()=>send());addEventListener('load',()=>send(true));
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>send());
+  addEventListener('message',e=>{if(e.source===window.parent&&e.data&&(e.data.bx==='measure'||e.data.bx==='view'||e.data.bx==='theme'))send(e.data.bx==='measure')});
+  setInterval(()=>send(),700);
+  send(true);
+})();
 </script>
 </body>
 </html>
@@ -1252,12 +1275,36 @@ const __default = String.raw`<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Obfus</title>
 <style>
-:root{color-scheme:dark;--bg:#11131a;--text:#f3f5fb;--muted:#a4a4a4;--line:rgba(255,255,255,.14);--g1:rgba(255,255,255,.08);--btn:#b6b6b6;--btn-ink:#11131a;--blob:rgba(111,111,111,.22)}
-*{box-sizing:border-box}html{background:transparent}body{margin:0;padding:4px 2px 24px;font:14px/1.5 system-ui,sans-serif;color:var(--text);background:transparent}html.autoh body{overflow:hidden}
-.wrap{max-width:980px;margin:auto}.kicker{font-size:11px;letter-spacing:.16em;color:var(--btn);font-weight:800}h1{font-size:clamp(25px,5vw,36px);margin:5px 0}p{color:var(--muted);margin:4px 0 18px}.panel{border:1px solid var(--line);background:var(--g1);border-radius:18px;padding:16px;margin-top:14px}label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-height:260px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.15);color:var(--text);padding:13px;font:12px/1.55 ui-monospace,monospace;outline:none}textarea:focus{border-color:var(--btn)}.out{min-height:240px}button{border:0;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer;background:var(--btn);color:var(--btn-ink);margin:8px 7px 0 0}button.secondary{background:var(--g1);color:var(--text);border:1px solid var(--line)}.hint{font-size:12px;color:var(--muted)}#status{font-size:12px;color:var(--btn);margin-top:9px}
-</style></head><body><main class="wrap"><div class="kicker">BAXDEV / LUA TOOLS</div><h1>Obfus Lua</h1><p>Samarkan nama variabel lokal dan rapikan kode Lua/Luau Roblox. Jalankan hasilnya di lingkungan uji terlebih dahulu.</p>
-<section class="panel"><label for="src">Kode Lua / Luau</label><textarea id="src" spellcheck="false" placeholder="Tempel kode Lua/Luau di sini..."></textarea><button id="run">Obfuscate</button><button class="secondary" id="clear">Bersihkan</button><div class="hint">1 credit terpakai setiap kali Obfuscate berhasil dijalankan. Mode ringan: tidak mengenkripsi kode. Hindari kode yang memakai nama lokal secara dinamis atau bergantung pada debug.getlocal.</div></section>
-<section class="panel"><label for="out">Hasil obfuscation</label><textarea id="out" class="out" spellcheck="false" readonly placeholder="Hasil akan muncul di sini..."></textarea><button id="copy">Salin hasil</button><div id="status" role="status"></div></section></main>
+:root{color-scheme:dark;--bg1:#040a03;--glass:rgba(140,254,0,.06);--glass-hi:rgba(140,254,0,.16);--rim-hi:rgba(140,254,0,.6);--rim-lo:rgba(140,254,0,.22);--ink:#f6f6f7;--ink-2:rgba(236,248,224,.78);--track:rgba(140,254,0,.2);--accent:#8cfe00;--accent-ink:#0a0a0a;--lift:0 26px 64px rgba(0,0,0,.5);--well:rgba(0,0,0,.4)}
+*{box-sizing:border-box}[hidden]{display:none!important}html{background:transparent}html.autoh,html.autoh body{overflow:hidden}
+body{margin:0;background:transparent;color:var(--ink);font:15px/1.5 "SF Pro Display","SF Pro Text",-apple-system,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+.shell{max-width:880px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 16px max(48px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.hero{padding:6px 4px 10px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:99px;font-size:13px;font-weight:600;color:var(--ink);background:var(--glass);box-shadow:inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px var(--rim-lo);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)}
+.badge svg{width:22px;height:22px}
+h1{margin:14px 0 8px;font-size:clamp(34px,6vw,56px);font-weight:300;letter-spacing:-.03em;line-height:1.04}
+.hero p{margin:0;max-width:56ch;color:var(--ink-2);font-size:15px}
+.card{position:relative;padding:clamp(18px,3vw,26px);border-radius:30px;background:linear-gradient(160deg,var(--glass-hi),var(--glass) 45%);backdrop-filter:blur(26px) saturate(185%) brightness(1.04);-webkit-backdrop-filter:blur(26px) saturate(185%) brightness(1.04);box-shadow:var(--lift),inset 0 1px 0 var(--rim-hi),inset 0 -1px 0 var(--rim-lo),inset 0 0 28px rgba(255,255,255,.05)}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;background:linear-gradient(140deg,var(--rim-hi),transparent 28%,transparent 68%,var(--rim-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 55% at 8% 0%,rgba(255,255,255,.18),transparent 60%)}
+.card>*{position:relative;z-index:1}
+.card h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.card-sub{margin:4px 0 16px;color:var(--ink-2);font-size:13px}
+textarea{display:block;width:100%;min-height:260px;resize:vertical;padding:14px 16px;border:0;border-radius:22px;background:var(--well);color:var(--ink);font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.25),inset 0 0 0 1px var(--rim-lo);transition:box-shadow .25s}
+textarea::placeholder{color:var(--ink-2);opacity:.7}
+textarea:focus{box-shadow:inset 0 1px 3px rgba(0,0,0,.25),inset 0 0 0 1.5px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 20%,transparent)}
+.out{min-height:240px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 22px;border:0;border-radius:99px;color:var(--ink);font:inherit;font-size:14px;font-weight:650;cursor:pointer;background:linear-gradient(180deg,var(--glass-hi),var(--glass));backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%);box-shadow:inset 0 1px 0 var(--rim-hi),inset 0 0 0 1px var(--rim-lo),0 10px 24px rgba(0,0,0,.2);transition:transform .2s,filter .2s}
+.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.1)}.btn:active{transform:scale(.97)}.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.btn-primary{color:var(--accent-ink);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 94%,#fff),color-mix(in srgb,var(--accent) 76%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.3),0 10px 26px rgba(0,0,0,.28)}
+.hint{margin-top:14px;color:var(--ink-2);font-size:12px;line-height:1.55}
+#status{min-height:20px;margin-top:12px;color:var(--ink);font-size:13px;font-weight:600}
+@media(max-width:520px){.actions .btn{flex:1 1 100%}.card{border-radius:26px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style></head><body><main class="shell"><header class="hero"><span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 6-3 12"/></svg>Lua tools</span><h1>Obfus Lua</h1><p>Samarkan nama variabel lokal dan rapikan kode Lua/Luau Roblox. Jalankan hasilnya di lingkungan uji terlebih dahulu.</p></header>
+<section class="card"><h2>Kode Lua / Luau</h2><p class="card-sub">Tempel kode sumber yang ingin disamarkan.</p><textarea id="src" spellcheck="false" placeholder="Tempel kode Lua/Luau di sini..."></textarea><div class="actions"><button class="btn btn-primary" id="run">Obfuscate</button><button class="btn" id="clear">Bersihkan</button></div><div class="hint">1 credit terpakai setiap kali Obfuscate berhasil dijalankan. Mode ringan: tidak mengenkripsi kode. Hindari kode yang memakai nama lokal secara dinamis atau bergantung pada debug.getlocal.</div></section>
+<section class="card"><h2>Hasil obfuscation</h2><p class="card-sub">Salin hasilnya lalu uji di Roblox Studio.</p><textarea id="out" class="out" spellcheck="false" readonly placeholder="Hasil akan muncul di sini..."></textarea><div class="actions"><button class="btn btn-primary" id="copy">Salin hasil</button></div><div id="status" role="status"></div></section></main>
 <script>
 const $=id=>document.getElementById(id);
 function obfuscate(code){
@@ -1333,7 +1380,25 @@ $('run').onclick=async()=>{
 };
 $('clear').onclick=()=>{$('src').value='';$('out').value='';$('status').textContent=''};
 $('copy').onclick=async()=>{const v=$('out').value;if(!v){$('status').textContent='Belum ada hasil.';return}try{await navigator.clipboard.writeText(v);$('status').textContent='Hasil disalin.'}catch(e){$('out').select();document.execCommand('copy');$('status').textContent='Hasil disalin.'}};
-function applyBxTheme(data){if(!data||!/^#[0-9a-fA-F]{6}$/.test(data.bg)||!Array.isArray(data.p)||data.p.length!==3)return;const p=data.p.map(c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null);if(p.some(c=>!c))return;const rgb=c=>'rgb('+c.join(',')+')',rgba=(c,a)=>'rgba('+c.join(',')+','+a+')',r=document.documentElement.style,l=p[0];r.setProperty('--bg',data.bg);r.setProperty('--text',rgb(l));r.setProperty('--muted',rgba(l,.64));r.setProperty('--line',rgba(l,.17));r.setProperty('--g1',rgba(l,.08));r.setProperty('--btn',rgb(l));r.setProperty('--btn-ink',data.bg);r.setProperty('--blob',rgba(p[1],.26));if(data.scheme==='light'||data.scheme==='dark')r.setProperty('color-scheme',data.scheme)}
+function applyBxTheme(data){
+  if(!data||!/^#[0-9a-fA-F]{6}$/.test(data.bg)||!Array.isArray(data.p)||data.p.length!==3)return;
+  const p=data.p.map(c=>Array.isArray(c)&&c.length===3?c.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null);
+  if(p.some(c=>!c))return;
+  const base=[1,3,5].map(i=>parseInt(data.bg.substr(i,2),16));
+  const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  const rgb=c=>'rgb('+c.join(',')+')',rgba=(c,a)=>'rgba('+c.join(',')+','+a+')';
+  const set=(n,v)=>document.documentElement.style.setProperty(n,v);
+  const strong=data.role==='owner'||data.role==='premium';
+  set('--bg1',data.bg);set('--bg2',rgb(mix(base,p[2],.16)));
+  set('--orb1',rgb(p[1]));set('--orb2',rgb(p[2]));set('--orb3',rgb(p[0]));set('--orb4',rgb(mix(p[2],base,.5)));
+  set('--accent',rgb(p[0]));set('--accent-ink',data.bg);
+  if(Array.isArray(data.accent)&&data.accent.length===3){const ac=data.accent.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0))));set('--accent',rgb(ac));set('--accent-ink','#0a0a0a');set('--orb1',rgb(ac));set('--orb2',rgb(mix(ac,base,.5)));set('--orb3',rgb(mix(ac,[255,255,255],.35)));set('--orb4',rgb(mix(ac,base,.78)))}
+  set('--glass',rgba(p[0],strong?.08:.07));set('--glass-hi',rgba(p[0],strong?.18:.16));set('--rim-hi',rgba(p[0],.6));set('--rim-lo',rgba(p[0],strong?.24:.16));
+  set('--track',rgba(p[0],.17));set('--ink',rgb(p[0]));set('--ink-2',rgba(p[0],.74));
+  const ac2=Array.isArray(data.accent)&&data.accent.length===3?data.accent.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null;
+  if(ac2){set('--bg1',rgb(mix(base,ac2,.05)));set('--bg2',rgb(mix(base,ac2,.1)));set('--glass',rgba(ac2,.07));set('--glass-hi',rgba(ac2,.17));set('--rim-hi',rgba(ac2,.6));set('--rim-lo',rgba(ac2,.24));set('--track',rgba(ac2,.2));set('--ink-2',rgba(mix(p[0],ac2,.22),.8))}
+  if(data.scheme==='light'||data.scheme==='dark')set('color-scheme',data.scheme);
+}
 addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.bx==='theme')applyBxTheme(e.data)});
 
 // Satu scroll: tinggi iframe mengikuti isi halaman (induk memakai pesan bx:height), jadi tidak ada isi yang terpotong.
@@ -1341,9 +1406,17 @@ addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.bx==='theme'
   if(window.parent===window)return;
   document.documentElement.classList.add('autoh');
   let last=0;
-  const send=()=>{const h=Math.ceil(document.body.getBoundingClientRect().height);if(h&&h!==last){last=h;window.parent.postMessage({bx:'height',h:h},'*')}};
-  new ResizeObserver(send).observe(document.body);
-  addEventListener('load',send);send();
+  const measure=()=>{const b=document.body,r=b.getBoundingClientRect();let m=Math.max(r.height,b.scrollHeight);
+    for(const c of b.children){const cr=c.getBoundingClientRect();if(cr.height)m=Math.max(m,cr.bottom-r.top)}
+    const cs=getComputedStyle(b);return Math.ceil(m+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0))};
+  const send=force=>{const h=measure();if(h>0&&(force===true||h!==last)){last=h;window.parent.postMessage({bx:'height',h:h},'*')}};
+  new ResizeObserver(()=>send()).observe(document.body);
+  new ResizeObserver(()=>send()).observe(document.documentElement);
+  addEventListener('resize',()=>send());addEventListener('load',()=>send(true));
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>send());
+  addEventListener('message',e=>{if(e.source===window.parent&&e.data&&(e.data.bx==='measure'||e.data.bx==='view'||e.data.bx==='theme'))send(e.data.bx==='measure')});
+  setInterval(()=>send(),700);
+  send(true);
 })();
 </script></body></html>`;
 
@@ -3517,25 +3590,22 @@ const { requireUser } = M_auth;
 
 // Cloudflare Pages Function — POST /api/tiktok-download
 //
-// Convert link TikTok -> MP3 lewat API publik tikwm.com
-// (GET https://tikwm.com/api/?url=<link tiktok>). Bentuk respons yang dipakai
-// di sini: { code, msg, data: { title, music, ... } } — code 0 = sukses,
-// data.music = URL audio (MP3) dari video tersebut. Ini API pihak ketiga tanpa
-// SLA resmi, jadi semua kegagalannya diteruskan ke client sebagai pesan jelas.
+// Convert link TikTok -> audio lewat API theresav:
+//   GET https://api.theresav.eu/api/download/tiktok?url=<link tiktok>   (header x-apikey)
+// Bentuk respons API belum dipastikan, jadi parser-nya longgar: dicari link audio (key mirip
+// music / audio / mp3 / sound) di JSON, atau API boleh langsung membalas file audio.
+//
+// API key: env THERESAV_API_KEY (disarankan). Kalau kosong dipakai key bawaan di bawah.
 //
 // Sama seperti /api/youtube-download: function ini SELALU membalas byte audio
 // (content-type audio/*) kalau berhasil, jadi client cukup satu request
-// same-origin. Judul (caption video) dititipkan lewat header X-Audio-Title
-// (URL-encoded, karena header HTTP hanya boleh ASCII).
+// same-origin. Judul dititipkan lewat header X-Audio-Title (URL-encoded).
 
-const TIKWM_API = "https://tikwm.com/api/";
-const TIKWM_ORIGIN = "https://www.tikwm.com";
+const TT_API = "https://api.theresav.eu/api/download/tiktok";
+const DEFAULT_KEY = "U8LwW";
 const MAX_BYTES = 20 * 1024 * 1024; // batas file audio Roblox
+const API_TIMEOUT_MS = 60000;
 const TIKTOK_HOSTS = new Set(["tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"]);
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function isTiktokUrl(value) {
   try {
@@ -3547,14 +3617,8 @@ function isTiktokUrl(value) {
   }
 }
 
-async function fetchInfo(url) {
-  const res = await fetch(`${TIKWM_API}?url=${encodeURIComponent(url)}&hd=0`, {
-    headers: { "user-agent": "Mozilla/5.0 (compatible; baxdev-audio-studio)", accept: "application/json" }
-  });
-  if (!res.ok) throw new Error(`API convert TikTok membalas HTTP ${res.status}`);
-  return res.json().catch(() => {
-    throw new Error("Respons API convert TikTok bukan JSON yang dikenali.");
-  });
+function apiKey(env) {
+  return String((env && env.THERESAV_API_KEY) || "").trim() || DEFAULT_KEY;
 }
 
 async function onRequestPost(context) {
@@ -3565,8 +3629,56 @@ async function onRequestPost(context) {
   }
 }
 
+// Cari link audio di JSON bebas bentuk. Utamakan key audio/music/mp3/sound; abaikan gambar dan video.
+function findAudioUrl(root) {
+  const found = [];
+  (function walk(v, key, depth) {
+    if (depth > 6 || v == null) return;
+    if (typeof v === "string") {
+      if (/^https:\/\//i.test(v) && !/\.(jpe?g|png|gif|webp|svg)(\?|$)/i.test(v)) found.push({ key: String(key).toLowerCase(), url: v });
+      return;
+    }
+    if (Array.isArray(v)) { v.forEach((x) => walk(x, key, depth + 1)); return; }
+    if (typeof v === "object") Object.keys(v).forEach((k) => walk(v[k], k, depth + 1));
+  })(root, "", 0);
+  const audio = found.filter((f) => /(music|audio|mp3|sound)/i.test(f.key) && !/(cover|thumb|image|avatar|icon)/i.test(f.key));
+  return audio.length ? audio[0].url : "";
+}
+
+function findTitle(root) {
+  let out = "";
+  (function walk(v, depth) {
+    if (out || depth > 5 || v == null || typeof v !== "object") return;
+    if (!Array.isArray(v)) {
+      for (const k of ["title", "desc", "description", "caption", "name"]) {
+        if (typeof v[k] === "string" && v[k].trim()) { out = v[k].trim(); return; }
+      }
+    }
+    Object.keys(v).forEach((k) => walk(v[k], depth + 1));
+  })(root, 0);
+  return out;
+}
+
+function pickMessage(d) {
+  for (const k of ["message", "msg", "error", "detail"]) {
+    if (typeof d[k] === "string" && d[k].trim()) return d[k].trim().slice(0, 200);
+  }
+  return "";
+}
+
+function audioResponse(res, type, title) {
+  const declared = Number(res.headers.get("content-length") || 0);
+  if (declared > MAX_BYTES) {
+    res.body && res.body.cancel().catch(() => {});
+    return json({ ok: false, message: "Audio melebihi batas 20MB Roblox." });
+  }
+  const headers = { "content-type": /^audio\//.test(type) ? type : "audio/mpeg" };
+  if (title) headers["x-audio-title"] = encodeURIComponent(String(title).slice(0, 200));
+  return new Response(res.body, { status: 200, headers });
+}
+
 async function handle(context) {
-  const { request } = context;
+  const { request, env } = context;
 
   const denied = await requireUser(request);
   if (denied) return denied;
@@ -3582,45 +3694,49 @@ async function handle(context) {
   if (!url) return json({ ok: false, message: "url wajib diisi." }, 400);
   if (!isTiktokUrl(url)) return json({ ok: false, message: "URL harus berasal dari tiktok.com." }, 400);
 
-  let info = await fetchInfo(url);
-  // tikwm membatasi ~1 request/detik untuk pemakaian gratis; coba lagi sekali.
-  if (info && info.code !== 0 && /limit/i.test(String(info.msg || ""))) {
-    await sleep(1500);
-    info = await fetchInfo(url);
-  }
-  if (!info || info.code !== 0 || !info.data) {
-    return json({ ok: false, message: `Convert TikTok gagal: ${(info && info.msg) || "video tidak ditemukan atau privat."}` });
+  let up;
+  try {
+    up = await fetch(`${TT_API}?url=${encodeURIComponent(url)}`, {
+      headers: { "x-apikey": apiKey(env), accept: "*/*" },
+      signal: AbortSignal.timeout(API_TIMEOUT_MS)
+    });
+  } catch (err) {
+    const timeout = err && (err.name === "TimeoutError" || err.name === "AbortError");
+    return json({ ok: false, message: timeout ? "API convert TikTok terlalu lama merespons." : "Tidak bisa menghubungi API convert TikTok." });
   }
 
-  const data = info.data;
-  const title = data.music_info && data.music_info.title && data.music_info.original === false
-    ? data.music_info.title
-    : (data.title || (data.music_info && data.music_info.title) || null);
+  const type = (up.headers.get("content-type") || "").toLowerCase();
+  if (up.ok && /^audio\//.test(type)) return audioResponse(up, type, "");
 
-  let audioUrl = String(data.music || "").trim();
+  let data = null;
+  try { data = await up.json(); } catch { /* bukan JSON */ }
+  if (!up.ok) {
+    let msg = data && typeof data === "object" ? pickMessage(data) : "";
+    if (up.status === 401 || up.status === 403) msg = msg || "API key TikTok ditolak. Cek THERESAV_API_KEY.";
+    return json({ ok: false, message: `Convert TikTok gagal: ${msg || "API membalas HTTP " + up.status + "."}` });
+  }
+  if (!data || typeof data !== "object") return json({ ok: false, message: "Respons API convert TikTok bukan JSON yang dikenali." });
+  if (data.success === false || data.status === false || data.ok === false) {
+    return json({ ok: false, message: `Convert TikTok gagal: ${pickMessage(data) || "video tidak ditemukan atau privat."}` });
+  }
+
+  const audioUrl = findAudioUrl(data);
   if (!audioUrl) return json({ ok: false, message: "Video ini tidak menyediakan audio." });
-  if (audioUrl.startsWith("/")) audioUrl = TIKWM_ORIGIN + audioUrl;
-  if (!/^https:\/\//i.test(audioUrl)) return json({ ok: false, message: "URL audio dari API convert tidak valid." });
+  const title = findTitle(data);
 
   let fileRes;
   try {
-    fileRes = await fetch(audioUrl);
+    fileRes = await fetch(audioUrl, { signal: AbortSignal.timeout(API_TIMEOUT_MS) });
   } catch (err) {
     return json({ ok: false, message: "Gagal mengunduh audio TikTok: " + (err && err.message ? err.message : "network error") });
   }
   if (!fileRes.ok) return json({ ok: false, message: `Gagal mengunduh audio TikTok (HTTP ${fileRes.status}).` });
 
-  const declared = Number(fileRes.headers.get("content-length") || 0);
-  if (declared > MAX_BYTES) return json({ ok: false, message: "Audio melebihi batas 20MB Roblox." });
-
   const upstreamType = (fileRes.headers.get("content-type") || "").toLowerCase();
   if (/^(text\/|application\/json)/.test(upstreamType)) {
     return json({ ok: false, message: "Sumber audio TikTok tidak mengembalikan file audio." });
   }
-
-  const headers = { "content-type": /^audio\//.test(upstreamType) ? upstreamType : "audio/mpeg" };
-  if (title) headers["x-audio-title"] = encodeURIComponent(String(title).slice(0, 200));
-  return new Response(fileRes.body, { status: 200, headers });
+  return audioResponse(fileRes, upstreamType, title);
 }
 
 async function onRequestGet() {
@@ -4025,6 +4141,184 @@ function json(obj, status) {
 return { onRequestPost, onRequestGet };
 })();
 
+const M_uc_download = (() => {
+const { requireUser, isOwnerBot } = M_auth;
+
+// Cloudflare Pages Function — POST /api/uc-download   body JSON: { url }
+//
+// Dipakai perintah /uc di bot Telegram (panel /owner). Server memanggil API ucdrive
+//   GET https://api.theresav.eu/api/download/ucdrive?url=<link>   (header x-apikey)
+// lalu meneruskan VIDEO-nya apa adanya ke bot, supaya API key tidak pernah sampai ke browser.
+//
+// API key: env THERESAV_API_KEY (disarankan, Pages > Settings > Variables and Secrets).
+// Kalau env tidak diisi, dipakai key bawaan di bawah supaya fitur langsung jalan.
+//
+// Respons API bisa berupa (a) langsung file video, atau (b) JSON berisi link video. Dua-duanya ditangani.
+// Sukses: video/* (+ header X-Video-Title URL-encoded). Gagal: JSON { ok:false, message }.
+// Hanya untuk bot owner (header X-BX-Bot + token Firebase owner), sama seperti /api/tg-file.
+
+const UC_API = "https://api.theresav.eu/api/download/ucdrive";
+const DEFAULT_KEY = "U8LwW";
+const API_TIMEOUT_MS = 120000;
+const FILE_TIMEOUT_MS = 120000;
+const MAX_BYTES = 50 * 1048576;   // batas upload bot Telegram untuk sendVideo
+
+async function onRequestPost({ request, env }) {
+  const denied = await requireUser(request);
+  if (denied) return denied;
+  if (!(await isOwnerBot(request))) return json({ ok: false, message: "Endpoint ini hanya untuk bot owner." }, 403);
+
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, message: "Body harus JSON." }, 400); }
+  const link = String((body && body.url) || "").trim();
+  let parsed;
+  try { parsed = new URL(link); } catch { return json({ ok: false, message: "Link tidak valid." }, 400); }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return json({ ok: false, message: "Link harus diawali http:// atau https://." }, 400);
+
+  const key = String((env && env.THERESAV_API_KEY) || "").trim() || DEFAULT_KEY;
+
+  let up;
+  try {
+    up = await fetch(UC_API + "?url=" + encodeURIComponent(parsed.href), {
+      headers: { "x-apikey": key, accept: "*/*" },
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      cache: "no-store"
+    });
+  } catch (err) {
+    return json({ ok: false, message: isTimeout(err) ? "API UC terlalu lama merespons. Coba lagi." : "Tidak bisa menghubungi API UC." }, 502);
+  }
+
+  const type = (up.headers.get("content-type") || "").toLowerCase();
+
+  // (a) API langsung mengirim file video.
+  if (up.ok && /^(video\/|application\/octet-stream|binary\/)/.test(type)) {
+    return passVideo(up, type, titleFromDisposition(up.headers.get("content-disposition")));
+  }
+
+  // (b) JSON (atau error).
+  let text = "";
+  try { text = await up.text(); } catch { /* kosong */ }
+  let data = null;
+  try { data = JSON.parse(text); } catch { /* bukan JSON */ }
+
+  if (!up.ok) {
+    let msg = data && typeof data === "object" ? pickMessage(data) : "";
+    if (up.status === 401 || up.status === 403) msg = msg || "API key ucdrive ditolak. Cek THERESAV_API_KEY.";
+    if (up.status === 429) msg = msg || "Limit API UC habis. Coba lagi nanti.";
+    return json({ ok: false, message: msg || "API UC membalas HTTP " + up.status + "." }, up.status === 429 ? 429 : 502);
+  }
+  if (!data || typeof data !== "object") return json({ ok: false, message: "API UC membalas format yang tidak dikenal." }, 502);
+  if (data.success === false || data.status === false || data.ok === false) {
+    return json({ ok: false, message: pickMessage(data) || "API UC menolak link ini." }, 502);
+  }
+
+  const media = findMediaUrl(data);
+  if (!media) return json({ ok: false, message: pickMessage(data) || "API UC tidak mengembalikan link video." }, 502);
+  const title = findTitle(data);
+
+  let file;
+  try {
+    file = await fetch(media, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS), cache: "no-store" });
+  } catch (err) {
+    return json({ ok: false, message: isTimeout(err) ? "Download video terlalu lama." : "Gagal mengunduh video dari hasil API UC." }, 502);
+  }
+  if (!file.ok) return json({ ok: false, message: "Download video gagal (HTTP " + file.status + ")." }, 502);
+  const ft = (file.headers.get("content-type") || "").toLowerCase();
+  if (/^(text\/|application\/json)/.test(ft)) {
+    file.body && file.body.cancel().catch(() => {});
+    return json({ ok: false, message: "Link hasil API UC bukan file video (kemungkinan halaman peringatan atau akses file dibatasi)." }, 502);
+  }
+  return passVideo(file, ft, title || titleFromDisposition(file.headers.get("content-disposition")) || titleFromUrl(media));
+}
+
+function passVideo(res, type, title) {
+  const len = Number(res.headers.get("content-length") || 0);
+  if (len > MAX_BYTES) {
+    res.body && res.body.cancel().catch(() => {});
+    return json({ ok: false, message: "Video " + (len / 1048576).toFixed(1) + " MB melebihi batas Telegram 50 MB.", tooBig: true }, 413);
+  }
+  const headers = {
+    "content-type": /^video\//.test(type) ? type.split(";")[0] : "video/mp4",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+  };
+  if (len) headers["x-video-size"] = String(len);
+  if (title) headers["x-video-title"] = encodeURIComponent(String(title).slice(0, 120));
+  return new Response(res.body, { status: 200, headers });
+}
+
+// Cari link video di JSON bebas bentuk: utamakan key yang mirip "download/url/link/video", abaikan thumbnail.
+const KEY_RANK = ["download_url", "downloadurl", "download", "direct", "video", "url", "link", "file", "result", "data"];
+function findMediaUrl(root) {
+  const found = [];
+  (function walk(v, key, depth) {
+    if (depth > 6 || v == null) return;
+    if (typeof v === "string") {
+      if (/^https:\/\//i.test(v) && !/(thumb|image|cover|poster|icon|avatar|preview)/i.test(key) && !/\.(jpe?g|png|gif|webp|svg)(\?|$)/i.test(v)) found.push({ key: String(key).toLowerCase(), url: v });
+      return;
+    }
+    if (Array.isArray(v)) { v.forEach((x) => walk(x, key, depth + 1)); return; }
+    if (typeof v === "object") Object.keys(v).forEach((k) => walk(v[k], k, depth + 1));
+  })(root, "", 0);
+  if (!found.length) return "";
+  const rank = (k) => { const i = KEY_RANK.findIndex((r) => k === r || k.indexOf(r) > -1); return i < 0 ? 99 : i; };
+  found.sort((a, b) => rank(a.key) - rank(b.key));
+  return found[0].url;
+}
+
+function findTitle(root) {
+  let out = "";
+  (function walk(v, depth) {
+    if (out || depth > 5 || v == null || typeof v !== "object") return;
+    if (!Array.isArray(v)) {
+      for (const k of ["title", "name", "filename", "fileName", "file_name"]) {
+        if (typeof v[k] === "string" && v[k].trim()) { out = v[k].trim(); return; }
+      }
+    }
+    Object.keys(v).forEach((k) => walk(v[k], depth + 1));
+  })(root, 0);
+  return out;
+}
+
+function pickMessage(d) {
+  for (const k of ["message", "msg", "error", "detail", "description"]) {
+    if (typeof d[k] === "string" && d[k].trim()) return d[k].trim().slice(0, 200);
+  }
+  if (d.error && typeof d.error === "object" && typeof d.error.message === "string") return d.error.message.slice(0, 200);
+  return "";
+}
+
+function titleFromDisposition(h) {
+  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(h || "");
+  if (!m) return "";
+  try { return decodeURIComponent(m[1]).replace(/\.[A-Za-z0-9]{2,4}$/, ""); } catch { return m[1].replace(/\.[A-Za-z0-9]{2,4}$/, ""); }
+}
+
+function titleFromUrl(u) {
+  try {
+    const last = new URL(u).pathname.split("/").filter(Boolean).pop() || "";
+    return decodeURIComponent(last).replace(/\.[A-Za-z0-9]{2,4}$/, "");
+  } catch { return ""; }
+}
+
+function isTimeout(err) {
+  return err && (err.name === "TimeoutError" || err.name === "AbortError");
+}
+
+async function onRequestGet() {
+  return json({ ok: false, message: "Gunakan POST." }, 405);
+}
+
+function json(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: { "content-type": "application/json", "cache-control": "no-store" }
+  });
+}
+
+return { onRequestPost, onRequestGet };
+})();
+
 const API = {
   "geo": M_geo,
   "image-upscale": M_image_upscale,
@@ -4039,6 +4333,7 @@ const API = {
   "tg-file": M_tg_file,
   "tiktok-download": M_tiktok_download,
   "tool": M_tool,
+  "uc-download": M_uc_download,
   "youtube-download": M_youtube_download,
   "youtube-title": M_youtube_title
 };

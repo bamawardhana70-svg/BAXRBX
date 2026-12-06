@@ -10,10 +10,10 @@ export default `<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000'/%3E%3Cpath d='M32 10 54 32 32 54 10 32Z' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M17.5 26.5 37.5 46.5M24.5 19.5 44.5 39.5M17.5 37.5 37.5 17.5M24.5 44.5 44.5 24.5' stroke='%23fff' stroke-opacity='.6' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg1:#050505;--bg2:#101010;
-  --glass:rgba(255,255,255,.07);--glass-hi:rgba(255,255,255,.16);
-  --rim-hi:rgba(255,255,255,.6);--rim-lo:rgba(255,255,255,.14);
-  --ink:#fff;--ink-2:rgba(255,255,255,.74);--track:rgba(255,255,255,.17);
+  --bg1:#040a03;--bg2:#0b1507;
+  --glass:rgba(140,254,0,.06);--glass-hi:rgba(140,254,0,.16);
+  --rim-hi:rgba(140,254,0,.6);--rim-lo:rgba(140,254,0,.22);
+  --ink:#fff;--ink-2:rgba(236,248,224,.78);--track:rgba(140,254,0,.2);
   --accent:#8cfe00;--accent-ink:#0a0a0a;
   --orb1:#8cfe00;--orb2:#4a8a00;--orb3:#b6ff4d;--orb4:#2a4d00;
   --lift:0 26px 64px rgba(0,0,0,.5);--well:rgba(0,0,0,.4);
@@ -819,6 +819,8 @@ function applyBxTheme(data){
   if(Array.isArray(data.accent)&&data.accent.length===3){const ac=data.accent.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0))));set('--accent',rgb(ac));set('--accent-ink','#0a0a0a');set('--orb1',rgb(ac));set('--orb2',rgb(mix(ac,base,.5)));set('--orb3',rgb(mix(ac,[255,255,255],.35)));set('--orb4',rgb(mix(ac,base,.78)))}
   set('--glass',rgba(p[0],strong?.08:.07));set('--glass-hi',rgba(p[0],strong?.18:.16));set('--rim-hi',rgba(p[0],.6));set('--rim-lo',rgba(p[0],strong?.24:.16));
   set('--track',rgba(p[0],.17));set('--ink',rgb(p[0]));set('--ink-2',rgba(p[0],.74));
+  const ac2=Array.isArray(data.accent)&&data.accent.length===3?data.accent.map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))):null;
+  if(ac2){set('--bg1',rgb(mix(base,ac2,.05)));set('--bg2',rgb(mix(base,ac2,.1)));set('--glass',rgba(ac2,.07));set('--glass-hi',rgba(ac2,.17));set('--rim-hi',rgba(ac2,.6));set('--rim-lo',rgba(ac2,.24));set('--track',rgba(ac2,.2));set('--ink-2',rgba(mix(p[0],ac2,.22),.8))}
   if(data.scheme==='light'||data.scheme==='dark')set('color-scheme',data.scheme);
 }
 window.addEventListener('message',event=>{
