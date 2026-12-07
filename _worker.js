@@ -1434,7 +1434,7 @@ const __default = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SkyBox 360°</title>
 <style>
-:root{--bg:#050505;--text:#fff;--muted:rgba(255,255,255,.64);--faint:rgba(255,255,255,.4);--g1:rgba(255,255,255,.12);--g2:rgba(255,255,255,.035);--line:rgba(255,255,255,.17);--rim1:rgba(255,255,255,.7);--rim2:rgba(255,255,255,.26);--shadow:0 24px 60px rgba(0,0,0,.55);--inner:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 24px rgba(255,255,255,.035);--btn:#fff;--btn-ink:#000;--hl:rgba(255,255,255,.14);--blob:rgba(255,255,255,.17);--field:rgba(255,255,255,.07);
+:root{--bg:#050a03;--text:#fff;--muted:rgba(236,248,224,.66);--faint:rgba(236,248,224,.42);--g1:rgba(140,254,0,.13);--g2:rgba(140,254,0,.04);--line:rgba(140,254,0,.22);--rim1:rgba(140,254,0,.7);--rim2:rgba(140,254,0,.28);--shadow:0 24px 60px rgba(0,0,0,.55);--inner:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 24px rgba(255,255,255,.035);--btn:#fff;--btn-ink:#000;--hl:rgba(255,255,255,.14);--blob:rgba(140,254,0,.2);--field:rgba(140,254,0,.07);
 --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#ececee;--text:#0a0a0a;--muted:rgba(0,0,0,.6);--faint:rgba(0,0,0,.4);--g1:rgba(255,255,255,.72);--g2:rgba(255,255,255,.36);--line:rgba(255,255,255,.9);--rim1:#fff;--rim2:rgba(255,255,255,.7);--shadow:0 20px 50px rgba(0,0,0,.14);--inner:inset 0 1px 0 #fff,inset 0 0 20px rgba(255,255,255,.4);--btn:#0a0a0a;--btn-ink:#fff;--hl:rgba(255,255,255,.95);--blob:rgba(0,0,0,.13);--field:rgba(255,255,255,.6);}}
 :root[data-theme="light"]{--bg:#ececee;--text:#0a0a0a;--muted:rgba(0,0,0,.6);--faint:rgba(0,0,0,.4);--g1:rgba(255,255,255,.72);--g2:rgba(255,255,255,.36);--line:rgba(255,255,255,.9);--rim1:#fff;--rim2:rgba(255,255,255,.7);--shadow:0 20px 50px rgba(0,0,0,.14);--inner:inset 0 1px 0 #fff,inset 0 0 20px rgba(255,255,255,.4);--btn:#0a0a0a;--btn-ink:#fff;--hl:rgba(255,255,255,.95);--blob:rgba(0,0,0,.13);--field:rgba(255,255,255,.6);}
@@ -1504,7 +1504,10 @@ select:focus-visible,.btn:focus-visible,.mini:focus-visible,.icon-btn:focus-visi
 .dock svg{width:18px;height:18px}
 .gl-fail{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:#fff;text-align:center;font-size:13px}
 .faces-wrap{margin-top:18px}.faces-wrap h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}.face{cursor:pointer;transition:transform .15s,border-color .15s}.face:hover{transform:translateY(-2px)}.face.active{border-color:var(--text);box-shadow:0 0 0 1px var(--text)}
-.faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.face[data-key="Top"]{grid-area:1/2}.face[data-key="Right"]{grid-area:2/1}.face[data-key="Front"]{grid-area:2/2}.face[data-key="Left"]{grid-area:2/3}.face[data-key="Back"]{grid-area:2/4}.face[data-key="Bottom"]{grid-area:3/2}
+.face[data-key="Top"] img{transform:rotate(90deg)}.face[data-key="Bottom"] img{transform:rotate(-90deg)}
+.net-note{margin:8px 0 0;font-size:12px;color:var(--faint)}
 .face{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--field)}
 .face img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 .face-info{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px}
@@ -1521,8 +1524,8 @@ select:focus-visible,.btn:focus-visible,.mini:focus-visible,.icon-btn:focus-visi
 .code{display:block;width:100%;min-height:220px;resize:vertical;padding:14px;border:1px solid var(--line);border-radius:18px;background:rgba(0,0,0,.62);color:#f2f2f2;font:11px/1.6 var(--mono);white-space:pre;overflow:auto}
 #toast{position:absolute;left:50%;top:calc(var(--vt,0px) + var(--vh,100vh) - 18px);z-index:200;display:grid;gap:8px;transform:translate(-50%,-100%);pointer-events:none}
 .toast-item{padding:10px 18px;border-radius:999px;font-size:12px;transition:opacity .3s,transform .3s;background:rgba(20,20,20,.7);color:#fff;border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-@media(max-width:720px){.faces{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.face-info{padding:7px 9px}.face-info b{font-size:10px}.id-row{grid-template-columns:56px minmax(0,1fr) auto}.viewer{aspect-ratio:4/3}}
-@media(max-width:720px) and (orientation:landscape){.faces{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.faces{gap:6px}.face{border-radius:12px}.face-info{padding:5px 6px}.face-info b{font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.face-info a{font-size:10px}.id-row{grid-template-columns:56px minmax(0,1fr) auto}.viewer{aspect-ratio:4/3}}
+@media(max-width:720px) and (orientation:landscape){.faces{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:420px){.controls>.btn{width:100%}.select-wrap{width:100%;justify-content:space-between}.id-row{grid-template-columns:1fr auto}.id-row b{grid-column:1/-1}.id-row code{grid-column:1}.id-row .mini{grid-column:2;grid-row:2}}
 </style>
 </head>
@@ -1581,6 +1584,7 @@ select:focus-visible,.btn:focus-visible,.mini:focus-visible,.icon-btn:focus-visi
       <div class="faces-wrap" id="card-faces" hidden>
       <h2>Enam sisi <span class="help">· ketuk sisi untuk melihatnya di preview</span></h2>
       <div class="faces" id="face-grid"></div>
+      <p class="net-note">Susunan terlipat: Top dan Bottom diputar hanya di tampilan ini agar tepinya nyambung dengan sisi samping. File PNG yang diunduh dan diunggah memakai orientasi asli untuk Roblox.</p>
       <div class="controls" id="publish-controls" hidden>
         <span class="help" id="publish-help">Setiap sisi akan diunggah sebagai aset gambar Roblox.</span>
         <div class="select-wrap"><label for="upscale-scale">Upscale sebelum upload</label>
@@ -1783,7 +1787,7 @@ async function generateSkyboxFaces() {
 function renderSkyboxPreviews() {
   $('face-grid').innerHTML = skyboxFaces.map(face =>
     \`<article class="face" data-key="\${face.key}"><img src="\${face.url}" alt="Preview \${escapeHtml(face.label)}">\` +
-    \`<div class="face-info"><b>\${escapeHtml(face.label)}</b>\` +
+    \`<div class="face-info"><b title="\${escapeHtml(face.label)}">\${escapeHtml((face.label.split(' / ')[1] || face.label).replace('Skybox', ''))}</b>\` +
     \`<a href="\${face.url}" download="Skybox_\${face.key}.png">PNG</a></div></article>\`).join('');
 }
 
@@ -1966,6 +1970,16 @@ function applyBxTheme(data) {
   set('--rim1', rgba(light, .7)); set('--rim2', rgba(light, .26)); set('--hl', rgba(light, .14)); set('--field', rgba(light, .07));
   set('--inner', 'inset 0 1px 0 ' + rgba(light, .28) + ',inset 0 0 24px ' + rgba(light, .035));
   set('--btn', rgb(light)); set('--btn-ink', data.bg); set('--blob', rgba(p[1], .26));
+  if (Array.isArray(data.accent) && data.accent.length === 3) {
+    const ac = data.accent.map(v => Math.max(0, Math.min(255, Math.round(Number(v) || 0))));
+    const base = [1, 3, 5].map(i => parseInt(data.bg.substr(i, 2), 16)), mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    set('--bg', rgb(mix(base, ac, .05)));
+    set('--g1', rgba(ac, .14)); set('--g2', rgba(ac, .04)); set('--line', rgba(ac, .22));
+    set('--rim1', rgba(ac, .7)); set('--rim2', rgba(ac, .28)); set('--hl', rgba(ac, .16)); set('--field', rgba(ac, .07));
+    set('--inner', 'inset 0 1px 0 ' + rgba(ac, .3) + ',inset 0 0 24px ' + rgba(ac, .05));
+    set('--btn', rgb(ac)); set('--btn-ink', '#0a0a0a'); set('--blob', rgba(ac, .26));
+    set('--muted', rgba(mix(light, ac, .2), .66));
+  }
   if (data.scheme === 'light' || data.scheme === 'dark') set('color-scheme', data.scheme);
 }
 addEventListener('message', e => {
@@ -2179,13 +2193,18 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('viewer'
 (function () {
   if (window.parent === window) return;
   document.documentElement.classList.add('autoh');
-  let last = 0;
-  const send = () => {
-    const h = Math.ceil(document.body.getBoundingClientRect().height);
-    if (h && h !== last) { last = h; window.parent.postMessage({bx: 'height', h}, '*'); }
-  };
-  new ResizeObserver(send).observe(document.body);
-  addEventListener('load', send); send();
+  let last=0;
+  const measure=()=>{const b=document.body,r=b.getBoundingClientRect();let m=Math.max(r.height,b.scrollHeight);
+    for(const c of b.children){const cr=c.getBoundingClientRect();if(cr.height)m=Math.max(m,cr.bottom-r.top)}
+    const cs=getComputedStyle(b);return Math.ceil(m+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0))};
+  const send=force=>{const h=measure();if(h>0&&(force===true||h!==last)){last=h;window.parent.postMessage({bx:'height',h:h},'*')}};
+  new ResizeObserver(()=>send()).observe(document.body);
+  new ResizeObserver(()=>send()).observe(document.documentElement);
+  addEventListener('resize',()=>send());addEventListener('load',()=>send(true));
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>send());
+  addEventListener('message',e=>{if(e.source===window.parent&&e.data&&(e.data.bx==='measure'||e.data.bx==='view'||e.data.bx==='theme'))send(e.data.bx==='measure')});
+  setInterval(()=>send(),700);
+  send(true);
   // Bagian iframe yang sedang terlihat di layar (dikirim induk) dipakai untuk posisi toast.
   addEventListener('message', e => {
     const d = e.data;
@@ -3419,8 +3438,11 @@ async function handleUpload(context) {
     }
   }
 
+  // Bot Telegram owner (header X-BX-Bot + token owner): limit diatur di bot, jadi gerbang VIP dan credit dilewati.
+  const fromOwnerBot = await isOwnerBot(request);
+
   // Menu Spoof (upload Animasi) khusus VIP: dicek di server supaya tidak bisa dilewati dari browser.
-  if (assetType === "Animation") {
+  if (assetType === "Animation" && !fromOwnerBot) {
     const vipDeny = await requireVip(request, userId);
     if (vipDeny) return vipDeny;
   }
@@ -3429,7 +3451,6 @@ async function handleUpload(context) {
   //  - Audio: saldo credit (granted - used) minimal 1. Credit dipotong HALAMAN setelah upload diterima (1 audio = 1 credit),
   //    jadi server hanya memeriksa, tidak memotong (supaya tidak dobel).
   //  - Decal / Model / Animasi (hasil tool): credit sesi tool sudah dipotong halaman, cukup pernah punya credit.
-  const fromOwnerBot = await isOwnerBot(request);   // bot Telegram owner: limit diatur di bot, bukan lewat credit
   if (!fromOwnerBot) {
     const creditDeny = await requireCredit(request, userId, assetType === "Audio" ? "balance" : "granted", 1);
     if (creditDeny) return creditDeny;
@@ -4141,184 +4162,6 @@ function json(obj, status) {
 return { onRequestPost, onRequestGet };
 })();
 
-const M_uc_download = (() => {
-const { requireUser, isOwnerBot } = M_auth;
-
-// Cloudflare Pages Function — POST /api/uc-download   body JSON: { url }
-//
-// Dipakai perintah /uc di bot Telegram (panel /owner). Server memanggil API ucdrive
-//   GET https://api.theresav.eu/api/download/ucdrive?url=<link>   (header x-apikey)
-// lalu meneruskan VIDEO-nya apa adanya ke bot, supaya API key tidak pernah sampai ke browser.
-//
-// API key: env THERESAV_API_KEY (disarankan, Pages > Settings > Variables and Secrets).
-// Kalau env tidak diisi, dipakai key bawaan di bawah supaya fitur langsung jalan.
-//
-// Respons API bisa berupa (a) langsung file video, atau (b) JSON berisi link video. Dua-duanya ditangani.
-// Sukses: video/* (+ header X-Video-Title URL-encoded). Gagal: JSON { ok:false, message }.
-// Hanya untuk bot owner (header X-BX-Bot + token Firebase owner), sama seperti /api/tg-file.
-
-const UC_API = "https://api.theresav.eu/api/download/ucdrive";
-const DEFAULT_KEY = "U8LwW";
-const API_TIMEOUT_MS = 120000;
-const FILE_TIMEOUT_MS = 120000;
-const MAX_BYTES = 50 * 1048576;   // batas upload bot Telegram untuk sendVideo
-
-async function onRequestPost({ request, env }) {
-  const denied = await requireUser(request);
-  if (denied) return denied;
-  if (!(await isOwnerBot(request))) return json({ ok: false, message: "Endpoint ini hanya untuk bot owner." }, 403);
-
-  let body;
-  try { body = await request.json(); } catch { return json({ ok: false, message: "Body harus JSON." }, 400); }
-  const link = String((body && body.url) || "").trim();
-  let parsed;
-  try { parsed = new URL(link); } catch { return json({ ok: false, message: "Link tidak valid." }, 400); }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return json({ ok: false, message: "Link harus diawali http:// atau https://." }, 400);
-
-  const key = String((env && env.THERESAV_API_KEY) || "").trim() || DEFAULT_KEY;
-
-  let up;
-  try {
-    up = await fetch(UC_API + "?url=" + encodeURIComponent(parsed.href), {
-      headers: { "x-apikey": key, accept: "*/*" },
-      signal: AbortSignal.timeout(API_TIMEOUT_MS),
-      cache: "no-store"
-    });
-  } catch (err) {
-    return json({ ok: false, message: isTimeout(err) ? "API UC terlalu lama merespons. Coba lagi." : "Tidak bisa menghubungi API UC." }, 502);
-  }
-
-  const type = (up.headers.get("content-type") || "").toLowerCase();
-
-  // (a) API langsung mengirim file video.
-  if (up.ok && /^(video\/|application\/octet-stream|binary\/)/.test(type)) {
-    return passVideo(up, type, titleFromDisposition(up.headers.get("content-disposition")));
-  }
-
-  // (b) JSON (atau error).
-  let text = "";
-  try { text = await up.text(); } catch { /* kosong */ }
-  let data = null;
-  try { data = JSON.parse(text); } catch { /* bukan JSON */ }
-
-  if (!up.ok) {
-    let msg = data && typeof data === "object" ? pickMessage(data) : "";
-    if (up.status === 401 || up.status === 403) msg = msg || "API key ucdrive ditolak. Cek THERESAV_API_KEY.";
-    if (up.status === 429) msg = msg || "Limit API UC habis. Coba lagi nanti.";
-    return json({ ok: false, message: msg || "API UC membalas HTTP " + up.status + "." }, up.status === 429 ? 429 : 502);
-  }
-  if (!data || typeof data !== "object") return json({ ok: false, message: "API UC membalas format yang tidak dikenal." }, 502);
-  if (data.success === false || data.status === false || data.ok === false) {
-    return json({ ok: false, message: pickMessage(data) || "API UC menolak link ini." }, 502);
-  }
-
-  const media = findMediaUrl(data);
-  if (!media) return json({ ok: false, message: pickMessage(data) || "API UC tidak mengembalikan link video." }, 502);
-  const title = findTitle(data);
-
-  let file;
-  try {
-    file = await fetch(media, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS), cache: "no-store" });
-  } catch (err) {
-    return json({ ok: false, message: isTimeout(err) ? "Download video terlalu lama." : "Gagal mengunduh video dari hasil API UC." }, 502);
-  }
-  if (!file.ok) return json({ ok: false, message: "Download video gagal (HTTP " + file.status + ")." }, 502);
-  const ft = (file.headers.get("content-type") || "").toLowerCase();
-  if (/^(text\/|application\/json)/.test(ft)) {
-    file.body && file.body.cancel().catch(() => {});
-    return json({ ok: false, message: "Link hasil API UC bukan file video (kemungkinan halaman peringatan atau akses file dibatasi)." }, 502);
-  }
-  return passVideo(file, ft, title || titleFromDisposition(file.headers.get("content-disposition")) || titleFromUrl(media));
-}
-
-function passVideo(res, type, title) {
-  const len = Number(res.headers.get("content-length") || 0);
-  if (len > MAX_BYTES) {
-    res.body && res.body.cancel().catch(() => {});
-    return json({ ok: false, message: "Video " + (len / 1048576).toFixed(1) + " MB melebihi batas Telegram 50 MB.", tooBig: true }, 413);
-  }
-  const headers = {
-    "content-type": /^video\//.test(type) ? type.split(";")[0] : "video/mp4",
-    "cache-control": "no-store",
-    "x-content-type-options": "nosniff"
-  };
-  if (len) headers["x-video-size"] = String(len);
-  if (title) headers["x-video-title"] = encodeURIComponent(String(title).slice(0, 120));
-  return new Response(res.body, { status: 200, headers });
-}
-
-// Cari link video di JSON bebas bentuk: utamakan key yang mirip "download/url/link/video", abaikan thumbnail.
-const KEY_RANK = ["download_url", "downloadurl", "download", "direct", "video", "url", "link", "file", "result", "data"];
-function findMediaUrl(root) {
-  const found = [];
-  (function walk(v, key, depth) {
-    if (depth > 6 || v == null) return;
-    if (typeof v === "string") {
-      if (/^https:\/\//i.test(v) && !/(thumb|image|cover|poster|icon|avatar|preview)/i.test(key) && !/\.(jpe?g|png|gif|webp|svg)(\?|$)/i.test(v)) found.push({ key: String(key).toLowerCase(), url: v });
-      return;
-    }
-    if (Array.isArray(v)) { v.forEach((x) => walk(x, key, depth + 1)); return; }
-    if (typeof v === "object") Object.keys(v).forEach((k) => walk(v[k], k, depth + 1));
-  })(root, "", 0);
-  if (!found.length) return "";
-  const rank = (k) => { const i = KEY_RANK.findIndex((r) => k === r || k.indexOf(r) > -1); return i < 0 ? 99 : i; };
-  found.sort((a, b) => rank(a.key) - rank(b.key));
-  return found[0].url;
-}
-
-function findTitle(root) {
-  let out = "";
-  (function walk(v, depth) {
-    if (out || depth > 5 || v == null || typeof v !== "object") return;
-    if (!Array.isArray(v)) {
-      for (const k of ["title", "name", "filename", "fileName", "file_name"]) {
-        if (typeof v[k] === "string" && v[k].trim()) { out = v[k].trim(); return; }
-      }
-    }
-    Object.keys(v).forEach((k) => walk(v[k], depth + 1));
-  })(root, 0);
-  return out;
-}
-
-function pickMessage(d) {
-  for (const k of ["message", "msg", "error", "detail", "description"]) {
-    if (typeof d[k] === "string" && d[k].trim()) return d[k].trim().slice(0, 200);
-  }
-  if (d.error && typeof d.error === "object" && typeof d.error.message === "string") return d.error.message.slice(0, 200);
-  return "";
-}
-
-function titleFromDisposition(h) {
-  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(h || "");
-  if (!m) return "";
-  try { return decodeURIComponent(m[1]).replace(/\.[A-Za-z0-9]{2,4}$/, ""); } catch { return m[1].replace(/\.[A-Za-z0-9]{2,4}$/, ""); }
-}
-
-function titleFromUrl(u) {
-  try {
-    const last = new URL(u).pathname.split("/").filter(Boolean).pop() || "";
-    return decodeURIComponent(last).replace(/\.[A-Za-z0-9]{2,4}$/, "");
-  } catch { return ""; }
-}
-
-function isTimeout(err) {
-  return err && (err.name === "TimeoutError" || err.name === "AbortError");
-}
-
-async function onRequestGet() {
-  return json({ ok: false, message: "Gunakan POST." }, 405);
-}
-
-function json(obj, status) {
-  return new Response(JSON.stringify(obj), {
-    status: status || 200,
-    headers: { "content-type": "application/json", "cache-control": "no-store" }
-  });
-}
-
-return { onRequestPost, onRequestGet };
-})();
-
 const API = {
   "geo": M_geo,
   "image-upscale": M_image_upscale,
@@ -4333,7 +4176,6 @@ const API = {
   "tg-file": M_tg_file,
   "tiktok-download": M_tiktok_download,
   "tool": M_tool,
-  "uc-download": M_uc_download,
   "youtube-download": M_youtube_download,
   "youtube-title": M_youtube_title
 };

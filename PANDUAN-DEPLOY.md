@@ -56,18 +56,34 @@ Atau CLI: `npx wrangler pages deploy . --project-name baxdev`
 - Bot: perintah `/library` (atau tombol "Library TXT" di menu) mengirim file `library-judul-id.txt` berisi satu baris per musik: `judul = ID | speed Nx`. Hanya musik yang berhasil diupload lewat bot sejak versi ini (riwayat lama ikut jika masih ada). Maksimal 1000 entri per pengguna.
 - Web: tombol "Unduh TXT" di Library (di samping "Salin Semua") mengunduh file dengan format sama (termasuk speed). Jika mode Pilih Audio aktif dan ada yang dipilih, hanya yang dipilih.
 
-## Update: perintah /uc di bot Telegram (video dari link)
-- Di bot: `/uc LINK` (atau `/uc`, lalu kirim link). Bot mengambil video lewat API ucdrive (api.theresav.eu) dan **langsung mengirimnya sebagai video** ke chat. Tombol "Video UC" juga ada di /menu.
-- Endpoint baru `/api/uc-download` (hanya untuk bot owner, API key tidak pernah sampai ke browser). Opsional: isi env `THERESAV_API_KEY` di Cloudflare Pages (Settings > Variables and Secrets); kalau kosong dipakai key bawaan di `functions/api/uc-download.js`.
-- Batas video 50 MB (batas upload bot Telegram). Lebih dari itu bot membalas pesan gagal dan limit tidak berkurang. Kalau Telegram menolak format sebagai video, bot otomatis kirim sebagai file.
-- Limit baru `Limit video UC per hari` di /owner > Bot Telegram (default 5, 0 = dimatikan, owner tanpa limit).
-- **Deploy ulang seluruh folder** (termasuk `_worker.js`, `owner.html`, `owner-bot.js`).
+## Update: /uc dihapus, bot dapat /mesh, /sky, dan /upload
+- **/uc dan tombol "Video UC" dihapus**, termasuk endpoint `/api/uc-download` dan kolom "Limit video UC per hari". Sisa data /uc di browser owner dan Firebase `botstate` dibersihkan otomatis saat dimuat. `THERESAV_API_KEY` tetap dipakai convert TikTok di situs.
+- **/mesh**: kirim gambar (PNG transparan atau latar polos). Bot membuat mesh 3D putih polos dari siluet (mesin sama dengan tool Image to Mesh, mode Optimasi Roblox) lalu mengunggahnya sebagai **Model (.glb)** dan membalas Asset ID.
+- **/sky**: kirim panorama 360 (rasio 2:1). Bot membuat 6 sisi 1024 x 1024, mengunggah tiap sisi sebagai **Decal**, lalu mengirim ID semua sisi dan file script `.lua` untuk Command Bar Roblox Studio (sama dengan hasil tool SkyBox 360). Satu SkyBox dihitung 1 pemakaian, tetapi baru dihitung kalau enam sisi terkirim.
+- **/upload**: kirim file `.rbxm` atau `.rbxmx`. Bot membaca isi file: ada `KeyframeSequence` (atau `CurveAnimation`) diunggah sebagai **Animasi**, selain itu sebagai **Model**. File `.rbxm` yang dikirim tanpa perintah juga langsung diproses.
+- Gambar dikirim tanpa perintah: bot menawarkan tombol "Jadikan Mesh" / "Jadikan SkyBox". Caption gambar atau file bisa diawali `/mesh Nama`, `/sky Nama`, `/upload Nama` (nama dipakai sebagai judul asset, maksimal 30 karakter).
+- Kirim gambar sebagai **File** (bukan Foto) supaya transparansi PNG dan resolusi panorama tidak dirusak kompresi Telegram.
+- Limit baru di /owner > Bot Telegram: **Limit Image to Mesh**, **Limit SkyBox 360**, **Limit upload rbxm / animasi** per hari (0 = dimatikan, owner tanpa limit). Semua ikut batas total harian dan jeda antar proses.
+- Server: `/api/roblox-upload` sekarang melewati gerbang VIP untuk upload **Animasi** kalau request datang dari bot owner (header `X-BX-Bot` + token owner), sama seperti gerbang credit. Pengguna web biasa tetap butuh VIP. Tanpa patch ini animasi lewat bot ditolak `vip_required`.
+- File baru `owner-media.js` (mesin mesh, skybox, deteksi rbxm; dimuat saat pertama dipakai). Mesin mesh memuat `three` dari cdn.jsdelivr.net, jadi /mesh butuh internet ke CDN itu di browser owner.
+- **Deploy ulang seluruh folder** (`_worker.js`, `owner.html`, `owner-bot.js`, `owner-media.js`, `_headers`, `functions/`). Muat ulang /owner lalu mulai bot lagi.
 
 ## Update: convert TikTok pakai API theresav
-- `/api/tiktok-download` sekarang memakai `https://api.theresav.eu/api/download/tiktok` (header `x-apikey`), tidak lagi tikwm.com. Key dibaca dari env `THERESAV_API_KEY` (opsional, sama dengan fitur /uc); kalau kosong dipakai key bawaan.
+- `/api/tiktok-download` sekarang memakai `https://api.theresav.eu/api/download/tiktok` (header `x-apikey`), tidak lagi tikwm.com. Key dibaca dari env `THERESAV_API_KEY` (opsional); kalau kosong dipakai key bawaan.
 - Kontrak ke client tidak berubah: tetap membalas byte audio + header `X-Audio-Title`. **Deploy ulang seluruh folder** termasuk `_worker.js`.
 
 ## Update: tema hitam-hijau untuk tool Mesh dan Obfus
 - Penyebab tampil monokrom: (1) halaman utama mengirim aksen abu-abu (`--accent-blue`) ke iframe tool, sekarang yang dikirim `--silver-hi` (lime #8cfe00); (2) `_worker.js` masih berisi salinan lama tool Mesh dan Obfus (sebelum redesain), sekarang disinkronkan dari `functions/_tools/`.
 - Latar tool kini hitam kehijauan, tepi kaca, tombol, slider, dan sorotan memakai lime, sama dengan nav dan Shop. Skybox 360 tidak diubah.
 - **Deploy ulang seluruh folder** termasuk `_worker.js` dan `index.html`.
+
+## Update: SkyBox 360 (hasil lebih rapi + tema hitam-hijau)
+- Hasil 6 sisi sekarang ditampilkan sebagai **jaring terlipat** (baris tengah: Rt, Ft, Lf, Bk; Top di atas Ft, Bottom di bawah Ft) dengan Top dan Bottom diputar hanya di tampilan, supaya tepi antar sisi nyambung. Label tiap sisi memakai nama properti Roblox (SkyboxFt, dst.).
+- Urutan sambungan sisi samping sengaja Rt-Ft-Lf-Bk: pemetaan piksel diverifikasi sama persis dengan prosedur resmi DevForum Roblox (konverter Jaxry + Up diputar 90 derajat CW, Down 90 derajat CCW). PNG yang diunduh dan diunggah tidak berubah orientasinya.
+- Warna tool SkyBox kini hitam kehijauan (lime), sama dengan Mesh dan Obfus. `_worker.js` untuk SkyBox ikut disinkronkan.
+- **Deploy ulang seluruh folder.**
+
+## Update: /start bot lebih simpel
+- `/start` sekarang membalas singkat (nama bot, satu kalimat fungsi, tombol menu, petunjuk `/help`). Daftar perintah lengkap pindah ke `/help` dan tombol Bantuan. Pesan sambutan custom dari panel owner tetap ikut di bawahnya.
+- Label tile SkyBox disingkat (Ft, Bk, Lf, Rt, Up, Dn) supaya tidak terpotong di HP.
+- **Deploy ulang seluruh folder.** (`/start` ada di `owner-bot.js`; bot berjalan di browser owner, jadi muat ulang halaman /owner dan jalankan bot lagi.)

@@ -8,7 +8,7 @@ export default `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SkyBox 360°</title>
 <style>
-:root{--bg:#050505;--text:#fff;--muted:rgba(255,255,255,.64);--faint:rgba(255,255,255,.4);--g1:rgba(255,255,255,.12);--g2:rgba(255,255,255,.035);--line:rgba(255,255,255,.17);--rim1:rgba(255,255,255,.7);--rim2:rgba(255,255,255,.26);--shadow:0 24px 60px rgba(0,0,0,.55);--inner:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 24px rgba(255,255,255,.035);--btn:#fff;--btn-ink:#000;--hl:rgba(255,255,255,.14);--blob:rgba(255,255,255,.17);--field:rgba(255,255,255,.07);
+:root{--bg:#050a03;--text:#fff;--muted:rgba(236,248,224,.66);--faint:rgba(236,248,224,.42);--g1:rgba(140,254,0,.13);--g2:rgba(140,254,0,.04);--line:rgba(140,254,0,.22);--rim1:rgba(140,254,0,.7);--rim2:rgba(140,254,0,.28);--shadow:0 24px 60px rgba(0,0,0,.55);--inner:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 24px rgba(255,255,255,.035);--btn:#fff;--btn-ink:#000;--hl:rgba(255,255,255,.14);--blob:rgba(140,254,0,.2);--field:rgba(140,254,0,.07);
 --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#ececee;--text:#0a0a0a;--muted:rgba(0,0,0,.6);--faint:rgba(0,0,0,.4);--g1:rgba(255,255,255,.72);--g2:rgba(255,255,255,.36);--line:rgba(255,255,255,.9);--rim1:#fff;--rim2:rgba(255,255,255,.7);--shadow:0 20px 50px rgba(0,0,0,.14);--inner:inset 0 1px 0 #fff,inset 0 0 20px rgba(255,255,255,.4);--btn:#0a0a0a;--btn-ink:#fff;--hl:rgba(255,255,255,.95);--blob:rgba(0,0,0,.13);--field:rgba(255,255,255,.6);}}
 :root[data-theme="light"]{--bg:#ececee;--text:#0a0a0a;--muted:rgba(0,0,0,.6);--faint:rgba(0,0,0,.4);--g1:rgba(255,255,255,.72);--g2:rgba(255,255,255,.36);--line:rgba(255,255,255,.9);--rim1:#fff;--rim2:rgba(255,255,255,.7);--shadow:0 20px 50px rgba(0,0,0,.14);--inner:inset 0 1px 0 #fff,inset 0 0 20px rgba(255,255,255,.4);--btn:#0a0a0a;--btn-ink:#fff;--hl:rgba(255,255,255,.95);--blob:rgba(0,0,0,.13);--field:rgba(255,255,255,.6);}
@@ -78,7 +78,10 @@ select:focus-visible,.btn:focus-visible,.mini:focus-visible,.icon-btn:focus-visi
 .dock svg{width:18px;height:18px}
 .gl-fail{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:#fff;text-align:center;font-size:13px}
 .faces-wrap{margin-top:18px}.faces-wrap h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}.face{cursor:pointer;transition:transform .15s,border-color .15s}.face:hover{transform:translateY(-2px)}.face.active{border-color:var(--text);box-shadow:0 0 0 1px var(--text)}
-.faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.face[data-key="Top"]{grid-area:1/2}.face[data-key="Right"]{grid-area:2/1}.face[data-key="Front"]{grid-area:2/2}.face[data-key="Left"]{grid-area:2/3}.face[data-key="Back"]{grid-area:2/4}.face[data-key="Bottom"]{grid-area:3/2}
+.face[data-key="Top"] img{transform:rotate(90deg)}.face[data-key="Bottom"] img{transform:rotate(-90deg)}
+.net-note{margin:8px 0 0;font-size:12px;color:var(--faint)}
 .face{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--field)}
 .face img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 .face-info{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px}
@@ -95,8 +98,8 @@ select:focus-visible,.btn:focus-visible,.mini:focus-visible,.icon-btn:focus-visi
 .code{display:block;width:100%;min-height:220px;resize:vertical;padding:14px;border:1px solid var(--line);border-radius:18px;background:rgba(0,0,0,.62);color:#f2f2f2;font:11px/1.6 var(--mono);white-space:pre;overflow:auto}
 #toast{position:absolute;left:50%;top:calc(var(--vt,0px) + var(--vh,100vh) - 18px);z-index:200;display:grid;gap:8px;transform:translate(-50%,-100%);pointer-events:none}
 .toast-item{padding:10px 18px;border-radius:999px;font-size:12px;transition:opacity .3s,transform .3s;background:rgba(20,20,20,.7);color:#fff;border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-@media(max-width:720px){.faces{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.face-info{padding:7px 9px}.face-info b{font-size:10px}.id-row{grid-template-columns:56px minmax(0,1fr) auto}.viewer{aspect-ratio:4/3}}
-@media(max-width:720px) and (orientation:landscape){.faces{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.faces{gap:6px}.face{border-radius:12px}.face-info{padding:5px 6px}.face-info b{font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.face-info a{font-size:10px}.id-row{grid-template-columns:56px minmax(0,1fr) auto}.viewer{aspect-ratio:4/3}}
+@media(max-width:720px) and (orientation:landscape){.faces{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:420px){.controls>.btn{width:100%}.select-wrap{width:100%;justify-content:space-between}.id-row{grid-template-columns:1fr auto}.id-row b{grid-column:1/-1}.id-row code{grid-column:1}.id-row .mini{grid-column:2;grid-row:2}}
 </style>
 </head>
@@ -155,6 +158,7 @@ select:focus-visible,.btn:focus-visible,.mini:focus-visible,.icon-btn:focus-visi
       <div class="faces-wrap" id="card-faces" hidden>
       <h2>Enam sisi <span class="help">· ketuk sisi untuk melihatnya di preview</span></h2>
       <div class="faces" id="face-grid"></div>
+      <p class="net-note">Susunan terlipat: Top dan Bottom diputar hanya di tampilan ini agar tepinya nyambung dengan sisi samping. File PNG yang diunduh dan diunggah memakai orientasi asli untuk Roblox.</p>
       <div class="controls" id="publish-controls" hidden>
         <span class="help" id="publish-help">Setiap sisi akan diunggah sebagai aset gambar Roblox.</span>
         <div class="select-wrap"><label for="upscale-scale">Upscale sebelum upload</label>
@@ -357,7 +361,7 @@ async function generateSkyboxFaces() {
 function renderSkyboxPreviews() {
   $('face-grid').innerHTML = skyboxFaces.map(face =>
     \`<article class="face" data-key="\${face.key}"><img src="\${face.url}" alt="Preview \${escapeHtml(face.label)}">\` +
-    \`<div class="face-info"><b>\${escapeHtml(face.label)}</b>\` +
+    \`<div class="face-info"><b title="\${escapeHtml(face.label)}">\${escapeHtml((face.label.split(' / ')[1] || face.label).replace('Skybox', ''))}</b>\` +
     \`<a href="\${face.url}" download="Skybox_\${face.key}.png">PNG</a></div></article>\`).join('');
 }
 
@@ -540,6 +544,16 @@ function applyBxTheme(data) {
   set('--rim1', rgba(light, .7)); set('--rim2', rgba(light, .26)); set('--hl', rgba(light, .14)); set('--field', rgba(light, .07));
   set('--inner', 'inset 0 1px 0 ' + rgba(light, .28) + ',inset 0 0 24px ' + rgba(light, .035));
   set('--btn', rgb(light)); set('--btn-ink', data.bg); set('--blob', rgba(p[1], .26));
+  if (Array.isArray(data.accent) && data.accent.length === 3) {
+    const ac = data.accent.map(v => Math.max(0, Math.min(255, Math.round(Number(v) || 0))));
+    const base = [1, 3, 5].map(i => parseInt(data.bg.substr(i, 2), 16)), mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    set('--bg', rgb(mix(base, ac, .05)));
+    set('--g1', rgba(ac, .14)); set('--g2', rgba(ac, .04)); set('--line', rgba(ac, .22));
+    set('--rim1', rgba(ac, .7)); set('--rim2', rgba(ac, .28)); set('--hl', rgba(ac, .16)); set('--field', rgba(ac, .07));
+    set('--inner', 'inset 0 1px 0 ' + rgba(ac, .3) + ',inset 0 0 24px ' + rgba(ac, .05));
+    set('--btn', rgb(ac)); set('--btn-ink', '#0a0a0a'); set('--blob', rgba(ac, .26));
+    set('--muted', rgba(mix(light, ac, .2), .66));
+  }
   if (data.scheme === 'light' || data.scheme === 'dark') set('color-scheme', data.scheme);
 }
 addEventListener('message', e => {

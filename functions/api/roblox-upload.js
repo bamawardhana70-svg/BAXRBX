@@ -174,8 +174,11 @@ async function handleUpload(context) {
     }
   }
 
+  // Bot Telegram owner (header X-BX-Bot + token owner): limit diatur di bot, jadi gerbang VIP dan credit dilewati.
+  const fromOwnerBot = await isOwnerBot(request);
+
   // Menu Spoof (upload Animasi) khusus VIP: dicek di server supaya tidak bisa dilewati dari browser.
-  if (assetType === "Animation") {
+  if (assetType === "Animation" && !fromOwnerBot) {
     const vipDeny = await requireVip(request, userId);
     if (vipDeny) return vipDeny;
   }
@@ -184,7 +187,6 @@ async function handleUpload(context) {
   //  - Audio: saldo credit (granted - used) minimal 1. Credit dipotong HALAMAN setelah upload diterima (1 audio = 1 credit),
   //    jadi server hanya memeriksa, tidak memotong (supaya tidak dobel).
   //  - Decal / Model / Animasi (hasil tool): credit sesi tool sudah dipotong halaman, cukup pernah punya credit.
-  const fromOwnerBot = await isOwnerBot(request);   // bot Telegram owner: limit diatur di bot, bukan lewat credit
   if (!fromOwnerBot) {
     const creditDeny = await requireCredit(request, userId, assetType === "Audio" ? "balance" : "granted", 1);
     if (creditDeny) return creditDeny;

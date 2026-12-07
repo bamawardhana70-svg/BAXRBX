@@ -1,4 +1,4 @@
-// owner-bot.js: Bot Telegram untuk panel owner (/owner, menu "Bot Telegram"). Fitur: audio YouTube (link) dan obfuscator Lua.
+// owner-bot.js: Bot Telegram untuk panel owner (/owner, menu "Bot Telegram"). Fitur: audio YouTube (link), obfuscator Lua, Image to Mesh (/mesh), SkyBox 360 (/sky), dan upload .rbxm / animasi (/upload).
 // Seluruhnya jalan di browser owner: Telegram diambil lewat long polling (getUpdates), pengaturan dan data
 // tersimpan di localStorage browser ini. Tidak ada server, VPS, atau webhook tambahan.
 // Upload ke Roblox memakai endpoint situs sendiri (/api/roblox-upload) karena Roblox Open Cloud menolak
@@ -15,18 +15,31 @@ const clamp = (n, a, b, d) => { n = Number(n); return Number.isFinite(n) ? Math.
 
 /* ───────────── Data lokal ───────────── */
 const DEF_CFG = {
-  token: "", open: true, musicPerDay: 3, obfusPerDay: 10, ucPerDay: 5, totalPerDay: 300, cooldown: 20, maxMb: 15, blastMax: 10, photoCloud: 0,
+  token: "", open: true, musicPerDay: 3, obfusPerDay: 10, meshPerDay: 5, skyPerDay: 3, uploadPerDay: 10, totalPerDay: 300, cooldown: 20, maxMb: 15, blastMax: 10, photoCloud: 0,
   ownerIds: "", autoStart: false, keepAwake: true, welcome: "",
   photoUrl: "", photoId: ""   // foto bot: photoCloud = waktu simpan foto di Firebase (node /botphoto, tanpa ID Telegram); photoUrl = link https; photoId = file_id lama
 };
+// Jenis pemakaian yang dihitung per hari: kunci -> nama tampil, kunci pengaturan, nilai bawaan limit.
+const KINDS = ["music", "obfus", "mesh", "sky", "upload"];
+const KIND_LABEL = { music: "musik", obfus: "obfuscation", mesh: "mesh", sky: "skybox", upload: "upload rbxm" };
+const KIND_CFG = { music: ["musicPerDay", 3], obfus: ["obfusPerDay", 10], mesh: ["meshPerDay", 5], sky: ["skyPerDay", 3], upload: ["uploadPerDay", 10] };
+const capK = (k) => k.charAt(0).toUpperCase() + k.slice(1);
+const blankCount = () => { const o = {}; KINDS.forEach((k) => { o[k] = 0; }); return o; };
+const freshStats = () => { const o = { day: 0 }; KINDS.forEach((k) => { o[k] = 0; o["total" + capK(k)] = 0; }); return o; };
+// Buang sisa fitur /uc (video UC) dari data lama.
+function migrate(s) {
+  if (s.cfg) delete s.cfg.ucPerDay;
+  if (s.stats) { delete s.stats.uc; delete s.stats.totalUc; }
+  for (const id in (s.users || {})) { const u = s.users[id]; if (!u) continue; if (u.use) delete u.use.uc; if (u.total) delete u.total.uc; if (u.bonus) delete u.bonus.uc; }
+}
 function loadState() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { s = null; }
   s = s && typeof s === "object" ? s : {};
   s.cfg = Object.assign({}, DEF_CFG, s.cfg || {});
-  delete s.cfg.mesh; delete s.cfg.meshPerDay;
   s.users = s.users && typeof s.users === "object" ? s.users : {};
-  s.stats = Object.assign({ day: 0, music: 0, obfus: 0, uc: 0, totalMusic: 0, totalObfus: 0, totalUc: 0 }, s.stats || {});
+  s.stats = Object.assign(freshStats(), s.stats || {});
+  migrate(s);
   s.log = Array.isArray(s.log) ? s.log.slice(0, 120) : [];
   s.offset = Number(s.offset) || 0;
   return s;
@@ -69,7 +82,7 @@ function cloudSnapshot() {
 function applyRemote(r) {
   cloudBusy = true;
   try {
-    S.cfg = Object.assign({}, DEF_CFG, r.cfg || {}); delete S.cfg.mesh; delete S.cfg.meshPerDay;
+    S.cfg = Object.assign({}, DEF_CFG, r.cfg || {});
     const users = {};
     for (const id in (r.users || {})) {
       const ru = r.users[id] || {}, lu = S.users[id] || {};
@@ -77,7 +90,8 @@ function applyRemote(r) {
     }
     for (const id in S.users) if (!users[id]) users[id] = S.users[id];   // pengguna yang baru ada di perangkat ini tetap dipertahankan
     S.users = users;
-    if (r.stats && typeof r.stats === "object") S.stats = Object.assign({ day: 0, music: 0, obfus: 0, uc: 0, totalMusic: 0, totalObfus: 0, totalUc: 0 }, r.stats);
+    if (r.stats && typeof r.stats === "object") S.stats = Object.assign(freshStats(), r.stats);
+    migrate(S);
     S.mod = Number(r.updatedAt) || Date.now();
     save(true);
   } finally { cloudBusy = false; }
@@ -422,37 +436,39 @@ async function resolveUsername(name) {
 /* ───────────── Limit ───────────── */
 const BLAST_CAP = () => BLAST_HARD;   // semua pengguna maksimal 20 link per perintah
 const isOwnerId = (id) => String(S.cfg.ownerIds || "").split(/[\s,]+/).filter(Boolean).indexOf(String(id)) > -1;
-function rollStats() { const d = wibDay(Date.now()); if (S.stats.day !== d) { S.stats.day = d; S.stats.music = 0; S.stats.obfus = 0; S.stats.uc = 0; } }
+function rollStats() { const d = wibDay(Date.now()); if (S.stats.day !== d) { S.stats.day = d; KINDS.forEach((k) => { S.stats[k] = 0; }); } }
 function usageOf(u) {
   const d = wibDay(Date.now());
-  if (!u.use || u.use.day !== d) u.use = { day: d, music: 0, obfus: 0, uc: 0 };
-  if (typeof u.use.uc !== "number") u.use.uc = 0;
-  if (typeof u.use.obfus !== "number") u.use.obfus = 0;
-  if (typeof u.use.music !== "number") u.use.music = 0;
+  if (!u.use || u.use.day !== d) u.use = Object.assign({ day: d }, blankCount());
+  KINDS.forEach((k) => { if (typeof u.use[k] !== "number") u.use[k] = 0; });
   return u.use;
 }
-const limitOf = (kind, u) => (kind === "music" ? clamp(S.cfg.musicPerDay, 0, 100000, 3) : kind === "uc" ? clamp(S.cfg.ucPerDay, 0, 100000, 5) : clamp(S.cfg.obfusPerDay, 0, 100000, 10)) + (u && u.bonus ? clamp(u.bonus[kind], 0, 100000, 0) : 0);
-function newUser(id) { id = String(id); return S.users[id] || (S.users[id] = { id, name: "Telegram " + id, username: "", regAt: Date.now(), total: { music: 0, obfus: 0, uc: 0 }, banned: false }); }
+const limitOf = (kind, u) => clamp(S.cfg[KIND_CFG[kind][0]], 0, 100000, KIND_CFG[kind][1]) + (u && u.bonus ? clamp(u.bonus[kind], 0, 100000, 0) : 0);
+function newUser(id) { id = String(id); return S.users[id] || (S.users[id] = { id, name: "Telegram " + id, username: "", regAt: Date.now(), total: blankCount(), banned: false }); }
 function checkLimit(u, kind, id) {
   if (u.busy) return "Masih ada proses yang berjalan. Tunggu selesai dulu.";
   if (isOwnerId(id)) return null;
   rollStats();
-  const use = usageOf(u), lim = limitOf(kind, u), label = kind === "music" ? "musik" : kind === "uc" ? "video UC" : "obfuscation";
+  const use = usageOf(u), lim = limitOf(kind, u), label = KIND_LABEL[kind] || kind;
   if (lim <= 0) return "Fitur " + label + " sedang dimatikan oleh owner.";
   const wait = clamp(S.cfg.cooldown, 0, 3600, 20) - (Date.now() - (u.lastAt || 0)) / 1000;
   if (wait > 0) return "Tunggu " + Math.ceil(wait) + " detik sebelum proses berikutnya.";
   if (use[kind] >= lim) return "Limit " + label + " hari ini sudah habis (" + use[kind] + "/" + lim + "). Reset tiap 00.00 WIB.";
-  if (S.stats.music + S.stats.obfus + (S.stats.uc || 0) >= clamp(S.cfg.totalPerDay, 1, 1e6, 300)) return "Kuota harian bot sudah penuh. Coba lagi besok.";
+  if (KINDS.reduce((t, k) => t + (S.stats[k] || 0), 0) >= clamp(S.cfg.totalPerDay, 1, 1e6, 300)) return "Kuota harian bot sudah penuh. Coba lagi besok.";
   return null;
 }
 
 /* ───────────── Pesan bot (tanpa emoji) ───────────── */
 const T = {
+  start: () =>
+    "<b>BAXDEV Bot</b>\nUpload musik YouTube ke Roblox, buat mesh dan SkyBox dari gambar, upload file rbxm atau animasi, dan obfuscate kode Lua.\n\nPilih menu di bawah. Ketik /help untuk daftar perintah lengkap." +
+    (S.cfg.welcome ? "\n\n" + esc(S.cfg.welcome) : ""),
   help: () =>
-    "<b>BAXDEV Bot</b>\nUpload musik dari link YouTube ke Roblox dan obfuscate kode Lua langsung dari Telegram.\n\n" +
-    "<b>Mulai</b>\n1. Kirim <code>/roblox ID_atau_username API_KEY</code> (hanya perlu untuk upload musik)\n2. Pilih menu di bawah, atau langsung kirim link YouTube\n\n" +
+    "<b>BAXDEV Bot</b>\nUpload musik YouTube, mesh, SkyBox, rbxm, dan animasi ke Roblox, serta obfuscate kode Lua, langsung dari Telegram.\n\n" +
+    "<b>Mulai</b>\n1. Kirim <code>/roblox ID_atau_username API_KEY</code> (perlu untuk semua upload ke Roblox)\n2. Pilih menu di bawah, atau langsung kirim link YouTube\n\n" +
     "<b>Audio (YouTube)</b>\n/audio  kirim link YouTube\n/blastaudio  banyak link sekaligus (satu link per baris, maksimal 20)\nSetelah link terkirim, pilih speed lagu 1× sampai 4× (lagu dipercepat penuh, durasi memendek, tanpa dipotong).\n\n" +
-    "<b>Video (UC)</b>\n/uc  kirim link, bot langsung mengirim videonya (maksimal 50 MB, batas Telegram). Bisa juga <code>/uc LINK</code> sekaligus.\n\n" +
+    "<b>Mesh dan SkyBox</b>\n/mesh  kirim gambar (PNG transparan atau latar polos), jadi mesh 3D dan diunggah ke Roblox sebagai Model\n/sky  kirim panorama 360 (rasio 2:1), jadi 6 sisi SkyBox, diunggah ke Roblox, dan dikirim script Command Bar\nKirim gambar sebagai File (bukan Foto) supaya kualitas dan transparansi terjaga. Caption gambar bisa diawali <code>/mesh Nama</code> atau <code>/sky Nama</code>.\n\n" +
+    "<b>Upload RBXM / Animasi</b>\n/upload  kirim file .rbxm atau .rbxmx. Bot mendeteksi otomatis: berisi KeyframeSequence diunggah sebagai Animasi, selain itu sebagai Model. File .rbxm yang dikirim tanpa perintah juga langsung diproses.\n\n" +
     "<b>Obfuscation</b>\n/obfus  samarkan kode Lua / Luau (kirim kode sebagai teks atau file .lua / .txt)\n\n" +
     "<b>Akun dan info</b>\n/roblox  simpan akun Roblox\n/akun  lihat akun tersimpan\n/status  sisa limit hari ini\n/riwayat  10 upload terakhir\n/library  unduh file .txt berisi semua musik (judul = ID)\n/antrean  cek antrean bot\n/userid  ambil ID Telegram kamu\n/ping  cek bot aktif\n/batal  batalkan perintah menunggu\n/logout  hapus akun dan API key kamu\n\n" +
     "API key dipakai hanya untuk upload ke akun Roblox kamu, dan pesan /roblox otomatis dihapus dari chat." +
@@ -465,7 +481,9 @@ const T = {
     return "<b>Status akun</b>\nRoblox: " + (u.robloxId ? esc(u.robloxName || "-") + " (" + esc(u.robloxId) + ")" : "belum diatur") +
       "\nMusik hari ini: " + use.music + (own ? " (tanpa limit)" : " dari " + m) +
       "\nObfuscation hari ini: " + use.obfus + (own ? " (tanpa limit)" : " dari " + k) +
-      "\nVideo UC hari ini: " + use.uc + (own ? " (tanpa limit)" : " dari " + limitOf("uc", u)) +
+      "\nMesh hari ini: " + use.mesh + (own ? " (tanpa limit)" : " dari " + limitOf("mesh", u)) +
+      "\nSkyBox hari ini: " + use.sky + (own ? " (tanpa limit)" : " dari " + limitOf("sky", u)) +
+      "\nUpload rbxm hari ini: " + use.upload + (own ? " (tanpa limit)" : " dari " + limitOf("upload", u)) +
       (u.bonus && (u.bonus.music || u.bonus.obfus) ? "\nBonus dari owner: +" + (u.bonus.music || 0) + " musik, +" + (u.bonus.obfus || 0) + " obfuscation per hari" : "") + "\nReset limit: tiap 00.00 WIB";
   }
 };
@@ -505,6 +523,9 @@ async function startBot() {
       { command: "menu", description: "Buka menu utama" },
       { command: "audio", description: "Upload musik dari link YouTube" },
       { command: "blastaudio", description: "Upload banyak link YouTube sekaligus" },
+      { command: "mesh", description: "Gambar jadi mesh 3D, upload ke Roblox" },
+      { command: "sky", description: "Panorama 360 jadi SkyBox Roblox" },
+      { command: "upload", description: "Upload file rbxm atau animasi (deteksi otomatis)" },
       { command: "obfus", description: "Obfuscate kode Lua / Luau" },
       { command: "roblox", description: "Simpan akun: ID atau username, lalu API key" },
       { command: "akun", description: "Lihat akun Roblox tersimpan" },
@@ -578,7 +599,7 @@ function dispatchMessage(m) {
 
 function getUser(from) {
   const id = String(from.id);
-  const u = S.users[id] || (S.users[id] = { id, regAt: Date.now(), total: { music: 0, obfus: 0, uc: 0 }, banned: false });
+  const u = S.users[id] || (S.users[id] = { id, regAt: Date.now(), total: blankCount(), banned: false });
   u.name = [from.first_name, from.last_name].filter(Boolean).join(" ") || u.name || id;
   u.username = from.username || "";
   u.seenAt = Date.now();
@@ -596,10 +617,11 @@ const cleanName = (s, fb) => (String(s || "").replace(/[\u0000-\u001f\u007f]+/g,
 const hhmm = () => new Date().toTimeString().slice(0, 5).replace(":", "");
 
 /* ───────────── Link YouTube, riwayat, menu tombol ───────────── */
-const MENU_CMDS = ["menu", "audio", "blastaudio", "uc", "obfus", "akun", "status", "riwayat", "library", "antrean", "userid", "bantuan", "batal", "ping"];
+const MENU_CMDS = ["menu", "audio", "blastaudio", "mesh", "sky", "upload", "imgmesh", "imgsky", "obfus", "akun", "status", "riwayat", "library", "antrean", "userid", "bantuan", "batal", "ping"];
 const MENU_KB = { inline_keyboard: [
   [{ text: "Upload Audio", callback_data: "audio" }, { text: "Blast Audio", callback_data: "blastaudio" }],
-  [{ text: "Video UC", callback_data: "uc" }, { text: "Obfuscation Lua", callback_data: "obfus" }],
+  [{ text: "Image to Mesh", callback_data: "mesh" }, { text: "SkyBox 360", callback_data: "sky" }],
+  [{ text: "Upload RBXM / Animasi", callback_data: "upload" }, { text: "Obfuscation Lua", callback_data: "obfus" }],
   [{ text: "Akun Roblox", callback_data: "akun" }],
   [{ text: "Status Limit", callback_data: "status" }, { text: "Riwayat", callback_data: "riwayat" }],
   [{ text: "Library TXT", callback_data: "library" }],
@@ -608,6 +630,7 @@ const MENU_KB = { inline_keyboard: [
 ] };
 const kb1 = (t, c) => ({ text: t, callback_data: c });
 const BACK_KB = { inline_keyboard: [[kb1("Kembali ke Menu", "menu")]] };
+const IMG_KB = { inline_keyboard: [[{ text: "Jadikan Mesh", callback_data: "imgmesh" }, { text: "Jadikan SkyBox", callback_data: "imgsky" }], [{ text: "Batal", callback_data: "batal" }]] };
 const PEND_KB = { inline_keyboard: [[kb1("Batal", "batal")], [kb1("Kembali ke Menu", "menu")]] };
 const REFRESH_KB = (c) => ({ inline_keyboard: [[kb1("Segarkan", c), kb1("Menu", "menu")]] });
 const DONE_KB = { inline_keyboard: [[kb1("Riwayat", "riwayat"), kb1("Menu", "menu")]] };
@@ -656,7 +679,7 @@ function pushLib(u, name, assetId, speed) {
 }
 function pushHist(u, kind, name, assetId, speed) {
   u.hist = Array.isArray(u.hist) ? u.hist : [];
-  u.hist.unshift({ t: Date.now(), kind, name: String(name || "").slice(0, 40), assetId: assetId ? String(assetId) : "", sp: clamp(speed, 1, 4, 1) });
+  u.hist.unshift({ t: Date.now(), kind, name: String(name || "").slice(0, 40), assetId: assetId ? String(assetId) : "", sp: kind === "musik" ? clamp(speed, 1, 4, 1) : 0 });
   if (u.hist.length > 15) u.hist.length = 15;
 }
 async function fetchLinkAudio(url, slot, n, maxBytes) {
@@ -864,64 +887,140 @@ function obfuscate(code){
  return result;
 }
 const OBFUS_MAX_BYTES = 2 * 1048576;   // kode Lua 2 MB sudah sangat besar; batas ini menjaga browser owner tidak macet
-const UC_MAX_BYTES = 50 * 1048576;   // batas upload bot Telegram
-const UC_DONE_KB = { inline_keyboard: [[kb1("Video Lagi", "uc"), kb1("Menu", "menu")]] };
-function startUc(chat, u, id, url) {
-  const deny = checkLimit(u, "uc", id);
-  if (deny) return send(chat, esc(deny));
-  if (E.queue.length >= MAX_QUEUE) return send(chat, "Antrean bot sedang penuh. Coba lagi beberapa menit lagi.");
-  u.busy = true; u.pend = null;
-  E.queue.push({ kind: "uc", chat, id, u, url, name: shortLink(url) });
+/* ───────────── Mesh, SkyBox 360, dan upload RBXM / Animasi ───────────── */
+// Mesin berat (mesh, skybox, deteksi rbxm) ada di owner-media.js dan baru dimuat saat pertama dipakai.
+const MEDIA_MODES = ["mesh", "sky", "upload"];
+const MEDIA_IMG_MAX = 15 * 1048576, MEDIA_RBX_MAX = 20 * 1048576;
+const MEDIA_HINT = {
+  mesh: "Kirim gambar sekarang (PNG, JPG, atau WebP) untuk dijadikan mesh.",
+  sky: "Kirim gambar panorama 360 sekarang (PNG, JPG, atau WebP, rasio 2:1).",
+  upload: "Kirim file .rbxm atau .rbxmx sekarang."
+};
+const MEDIA_AGAIN = { mesh: "Mesh Lagi", sky: "SkyBox Lagi", upload: "Upload Lagi" };
+const MEDIA_DONE_KB = (kind) => ({ inline_keyboard: [[kb1(MEDIA_AGAIN[kind], kind), kb1("Riwayat", "riwayat")], [kb1("Menu", "menu")]] });
+let mediaLib = null;
+function loadMedia() {
+  if (!mediaLib) mediaLib = import("./owner-media.js").catch((e) => { mediaLib = null; throw new Error("Modul media gagal dimuat. Muat ulang halaman /owner lalu coba lagi. (" + String((e && e.message) || e).slice(0, 80) + ")"); });
+  return mediaLib;
+}
+const safeBase = (s, fb) => String(s || "").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || fb;
+// Ambil gambar (foto atau file PNG/JPG/WebP) atau file Roblox (.rbxm/.rbxmx) dari sebuah pesan.
+function mediaOf(m) {
+  if (m.photo && m.photo.length) { const p = m.photo[m.photo.length - 1]; return { type: "image", fileId: p.file_id, size: p.file_size || 0, fname: "", photo: true }; }
+  const d = m.document;
+  if (!d) return null;
+  const nm = String(d.file_name || ""), ext = (nm.split(".").pop() || "").toLowerCase(), mime = String(d.mime_type || "").toLowerCase();
+  const base = nm.replace(/\.[^.]+$/, "");
+  if (nm.indexOf(".") > -1 && /^rbxmx?$/.test(ext)) return { type: "rbx", fileId: d.file_id, size: d.file_size || 0, fname: base, ext };
+  if (/^(png|jpe?g|webp)$/.test(ext) || /^image\/(png|jpeg|webp)$/.test(mime)) return { type: "image", fileId: d.file_id, size: d.file_size || 0, fname: base };
+  return null;
+}
+function bump(u, kind) {
+  rollStats();
+  usageOf(u)[kind]++;
+  u.total = u.total || blankCount();
+  u.total[kind] = (u.total[kind] || 0) + 1;
+  u.lastAt = Date.now();
+  S.stats[kind] = (S.stats[kind] || 0) + 1;
+  const tk = "total" + capK(kind);
+  S.stats[tk] = (S.stats[tk] || 0) + 1;
+}
+async function startMedia(chat, u, id, kind, md, name) {
+  if (!u.robloxId || !u.apiKey) { await send(chat, T.needLogin()); return; }
+  if (kind === "upload" ? md.type !== "rbx" : md.type !== "image") {
+    await send(chat, kind === "upload" ? "File ini bukan .rbxm atau .rbxmx. Kirim file model atau animasi dari Roblox Studio (Save to File)." : "Itu bukan gambar. Kirim PNG, JPG, atau WebP untuk /" + kind + ".", { reply_markup: PEND_KB });
+    return;
+  }
+  const maxB = Math.min(kind === "upload" ? MEDIA_RBX_MAX : MEDIA_IMG_MAX, clamp(S.cfg.maxMb, 1, 20, 15) * 1048576);
+  if (md.size && md.size > maxB) { await send(chat, "File terlalu besar. Batas " + Math.round(maxB / 1048576) + " MB.", { reply_markup: PEND_KB }); return; }
+  const deny = checkLimit(u, kind, id);
+  if (deny) { await send(chat, esc(deny)); return; }
+  if (E.queue.length >= MAX_QUEUE) { await send(chat, "Antrean bot sedang penuh. Coba lagi beberapa menit lagi."); return; }
+  u.busy = true; u.pend = null; u.pendImg = null;
+  E.queue.push({ kind, chat, id, u, md, maxBytes: maxB, name: cleanName(name, ({ mesh: "Mesh ", sky: "Sky ", upload: "Model " }[kind]) + hhmm()) });
   renderStatus();
   pump();
 }
-async function runUc(j) {
-  const { u, chat } = j;
-  let msg = null;
-  const upd = (t, kb) => (msg ? edit(chat, msg, t, kb ? { reply_markup: kb } : undefined).catch(() => {}) : Promise.resolve());
+async function runMedia(j) {
+  const { u, chat, kind } = j;
+  let msg = null, last = 0;
+  const title = { mesh: "Image to Mesh", sky: "SkyBox 360", upload: "Upload RBXM" }[kind];
+  const upd = (t, kb) => (msg ? edit(chat, msg, "<b>" + title + "</b>\n" + esc(j.name) + "\n" + t, kb ? { reply_markup: kb } : undefined).catch(() => {}) : Promise.resolve());
+  const soft = (t) => { if (Date.now() - last > 2500) { last = Date.now(); upd(t); } };   // progres: jangan terlalu sering edit
+  const left = () => (isOwnerId(j.id) ? "tanpa limit" : Math.max(0, limitOf(kind, u) - usageOf(u)[kind]) + " lagi hari ini");
   try {
-    msg = await send(chat, "<b>Diterima</b>\n" + esc(j.name) + "\nMengambil video...");
-    const res = await api("/api/uc-download", { method: "POST", json: { url: j.url } });
-    if (!res.ok) {
-      const info = await res.json().catch(() => null);
-      throw new Error((info && info.message) || "Server membalas HTTP " + res.status + ".");
+    msg = await send(chat, "<b>" + title + "</b>\n" + esc(j.name) + "\nMengunduh file...");
+    const blob = await downloadTg(j.md.fileId, j.maxBytes);
+    const M = await loadMedia();
+
+    if (kind === "mesh") {
+      await upd("Membentuk mesh 3D dari siluet gambar...");
+      const mesh = await M.makeMeshGlb(blob, j.name);
+      if (mesh.blob.size > MEDIA_RBX_MAX) throw new Error("Hasil mesh terlalu besar (" + (mesh.blob.size / 1048576).toFixed(1) + " MB). Pakai gambar yang lebih sederhana.");
+      await upd("Mesh jadi (" + mesh.triangles.toLocaleString("id-ID") + " segitiga). Mengunggah ke Roblox...");
+      const up = await robloxUpload(u, { blob: mesh.blob, filename: safeBase(j.name, "mesh") + ".glb", mime: "model/gltf-binary", assetType: "Model", name: j.name });
+      bump(u, "mesh"); pushHist(u, "mesh", j.name, up.assetId, 1);
+      addLog("mesh", "Mesh " + (up.assetId ? "berhasil: " + j.name + " (" + up.assetId + ")" : "terkirim: " + j.name), j.id);
+      await upd((up.assetId ? "<b>Berhasil</b>\nAsset ID (Model): <code>" + esc(up.assetId) + "</code>" : "<b>Terkirim</b>\nMasih diproses Roblox. Cek Creator Hub atau /riwayat.") +
+        "\nSegitiga: " + mesh.triangles.toLocaleString("id-ID") + " | Kontur: " + mesh.width + " x " + mesh.height + (mesh.over ? "\nCatatan: segitiga masih di atas target optimasi, gambar terlalu rumit." : "") +
+        "\nRoblox mengimpor file GLB sebagai Model berisi MeshPart (putih polos, tanpa tekstur).\n\nSisa mesh: " + left(), MEDIA_DONE_KB(kind));
+    } else if (kind === "sky") {
+      await upd("Membuat 6 sisi SkyBox 1024 x 1024...");
+      const faces = await M.makeSkyFaces(blob, 1024, (i, f) => soft("Membuat sisi " + Math.min(6, i + 1) + " dari 6 (" + Math.round(f * 100) + "%)..."));
+      const rows = faces.map((f) => ({ key: f.key, st: "menunggu", id: "" }));
+      let chain = Promise.resolve();
+      const view = (t) => rows.map((r) => r.key + ": " + r.st).join("\n") + (t ? "\n\n" + t : "");
+      const push = (t) => { chain = chain.then(() => upd(view(t))); return chain; };
+      await push("Mengunggah 6 sisi ke Roblox...");
+      let next = 0, bad = 0;
+      const worker = async () => {
+        while (next < faces.length) {
+          const i = next++, r = rows[i];
+          r.st = "mengunggah...";
+          try {
+            let up = null, err = null;
+            for (let t = 0; t < 2 && !up; t++) {
+              try { up = await robloxUpload(u, { blob: faces[i].blob, filename: "Skybox_" + r.key + ".png", mime: "image/png", assetType: "Decal", name: ("Sky " + r.key).slice(0, 30), speed: 2 }); }
+              catch (e) { err = e; if (t === 0) await sleep(1500); }
+            }
+            if (!up) throw err || new Error("Upload gagal.");
+            r.id = up.assetId || "";
+            r.st = up.assetId ? "selesai, ID: " + up.assetId : "terkirim, masih diproses Roblox";
+          } catch (e) { bad++; r.st = "gagal: " + esc(maskKey(e && e.message, u).slice(0, 110)); }
+          await push("Mengunggah 6 sisi ke Roblox...");
+        }
+      };
+      await Promise.all([worker(), worker()]);
+      await chain;
+      const ids = {}; rows.forEach((r) => { if (r.id) ids[r.key] = r.id; });
+      const allIds = rows.every((r) => r.id);
+      if (bad) throw new Error("Ada sisi yang gagal diunggah:\n" + rows.filter((r) => r.st.indexOf("gagal") === 0).map((r) => r.key + " " + r.st).join("\n"));
+      bump(u, "sky");
+      addLog("sky", "SkyBox " + (allIds ? "berhasil: " : "terkirim: ") + j.name, j.id);
+      if (allIds) {
+        await tgFile("sendDocument", { chat_id: chat, caption: "Script SkyBox. Jalankan di Roblox Studio: View > Command Bar." }, "document", new Blob([M.skyScript(ids)], { type: "text/plain" }), safeBase(j.name, "skybox") + "_skybox.lua").catch((e) => addLog("gagal", "Kirim script SkyBox gagal: " + maskKey(e && e.message, u), j.id));
+      }
+      await upd((allIds ? "<b>SkyBox berhasil</b>\n" : "<b>SkyBox terkirim</b>\nBeberapa sisi masih diproses Roblox, script belum dibuat. Cek Creator Hub.\n") +
+        rows.map((r) => "Skybox" + ({ Front: "Ft", Back: "Bk", Left: "Lf", Right: "Rt", Top: "Up", Bottom: "Dn" }[r.key]) + ": " + (r.id ? "<code>rbxassetid://" + esc(r.id) + "</code>" : "belum ada ID")).join("\n") +
+        (allIds ? "\n\nScript Command Bar dikirim sebagai file .lua." : "") + "\n\nSisa SkyBox: " + left(), MEDIA_DONE_KB(kind));
+    } else {
+      const det = M.detectRbx(await blob.arrayBuffer());
+      if (!det.ok) throw new Error(det.reason);
+      const label = det.type === "Animation" ? "Animasi (KeyframeSequence)" : "Model";
+      await upd("Terdeteksi: " + label + " (" + (det.format === "xml" ? ".rbxmx" : ".rbxm") + "). Mengunggah ke Roblox...");
+      const up = await robloxUpload(u, { blob, filename: safeBase(j.md.fname || j.name, "model") + (det.format === "xml" ? ".rbxmx" : ".rbxm"), mime: "model/x-rbxm", assetType: det.type, name: j.name });
+      bump(u, "upload"); pushHist(u, det.type === "Animation" ? "animasi" : "model", j.name, up.assetId, 1);
+      addLog("upload", (det.type === "Animation" ? "Animasi " : "Model ") + (up.assetId ? "berhasil: " + j.name + " (" + up.assetId + ")" : "terkirim: " + j.name), j.id);
+      await upd((up.assetId ? "<b>Berhasil</b>\nTipe: " + label + "\nAsset ID: <code>" + esc(up.assetId) + "</code>" : "<b>Terkirim</b>\nTipe: " + label + "\nMasih diproses Roblox. Cek Creator Hub atau /riwayat.") +
+        (det.type === "Animation" ? "\nDipakai di Roblox: <code>rbxassetid://" + esc(up.assetId || "ID") + "</code>" : "") + "\n\nSisa upload: " + left(), MEDIA_DONE_KB(kind));
     }
-    const type = (res.headers.get("content-type") || "").toLowerCase();
-    if (!/^video\//.test(type)) {
-      const info = await res.json().catch(() => null);
-      throw new Error((info && info.message) || "Server tidak mengirim video.");
-    }
-    let title = "";
-    try { title = decodeURIComponent(res.headers.get("x-video-title") || ""); } catch (e) { title = ""; }
-    await upd("<b>Memproses</b>\n" + esc(j.name) + "\nMengunduh video ke bot...");
-    const raw = await res.blob();
-    if (!raw.size) throw new Error("Video kosong.");
-    if (raw.size > UC_MAX_BYTES) throw new Error("Video " + (raw.size / 1048576).toFixed(1) + " MB melebihi batas Telegram 50 MB.");
-    const blob = new Blob([raw], { type: type.split(";")[0] || "video/mp4" });
-    const base = String(title || "video").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50) || "video";
-    const ext = /webm/.test(type) ? ".webm" : /quicktime/.test(type) ? ".mov" : /matroska/.test(type) ? ".mkv" : ".mp4";
-    await upd("<b>Mengirim</b>\n" + esc(j.name) + "\n" + (raw.size / 1048576).toFixed(1) + " MB, mengunggah ke Telegram...");
-    const cap = (title ? esc(String(title).slice(0, 200)) + "\n" : "") + "Dikirim lewat bot BAXDEV";
-    let how = "video";
-    try {
-      await tgFile("sendVideo", { chat_id: chat, caption: cap, parse_mode: "HTML", supports_streaming: true }, "video", blob, base + ext);
-    } catch (e) {
-      if (e && (e.code === 401 || e.code === 403 || e.code === 429)) throw e;
-      how = "file";   // format tidak diterima sebagai video: kirim sebagai dokumen
-      await tgFile("sendDocument", { chat_id: chat, caption: cap, parse_mode: "HTML" }, "document", blob, base + ext);
-    }
-    rollStats();
-    const use = usageOf(u);
-    use.uc++; u.total.uc = (u.total.uc || 0) + 1; u.lastAt = Date.now(); S.stats.uc = (S.stats.uc || 0) + 1; S.stats.totalUc = (S.stats.totalUc || 0) + 1;
-    addLog("uc", "Video UC terkirim (" + how + ", " + (raw.size / 1048576).toFixed(1) + " MB): " + (title || j.name), j.id);
-    const left = isOwnerId(j.id) ? "tanpa limit" : Math.max(0, limitOf("uc", u) - use.uc) + " lagi hari ini";
-    await upd("<b>Video terkirim</b>\n" + esc(title || j.name) + "\nUkuran: " + (raw.size / 1048576).toFixed(1) + " MB" + (how === "file" ? "\nDikirim sebagai file karena format bukan video standar Telegram." : "") + "\n\nSisa video UC: " + left, UC_DONE_KB);
   } catch (e) {
     const reason = maskKey(e && e.message, u) || "Terjadi kesalahan.";
-    addLog("gagal", "Video UC gagal: " + reason, j.id);
-    if (msg) await upd("<b>Gagal</b>\n" + esc(j.name) + "\n" + esc(reason) + "\n\nLimit kamu tidak berkurang.", UC_DONE_KB); else send(chat, "<b>Gagal</b>\n" + esc(reason)).catch(() => {});
+    addLog("gagal", title + " gagal: " + reason.split("\n")[0], j.id);
+    if (msg) await upd("<b>Gagal</b>\n" + esc(reason) + "\n\nLimit kamu tidak berkurang.", MEDIA_DONE_KB(kind)); else send(chat, "<b>Gagal</b>\n" + esc(reason)).catch(() => {});
   } finally { u.busy = false; save(); renderUsers(); renderStats(); }
 }
+
 function startObfus(chat, u, id, src, name) {
   const deny = checkLimit(u, "obfus", id);
   if (deny) return send(chat, esc(deny));
@@ -979,7 +1078,8 @@ async function onMessage(m) {
   const stale = Date.now() / 1000 - m.date > MAX_AGE_S;
 
   if (cmd === "menu") { u.pend = null; await ui(m, "<b>BAXDEV Bot</b>\nPilih menu di bawah.", MENU_KB); return; }
-  if (cmd === "start" || cmd === "help" || cmd === "bantuan") { u.pend = null; await ui(m, T.help(), MENU_KB); return; }
+  if (cmd === "start") { u.pend = null; await ui(m, T.start(), MENU_KB); return; }
+  if (cmd === "help" || cmd === "bantuan") { u.pend = null; await ui(m, T.help(), MENU_KB); return; }
   if (cmd === "ping") { await ui(m, "Pong. Bot aktif" + (E.startedAt ? " selama " + fmtUp(Date.now() - E.startedAt) : "") + ".", REFRESH_KB("ping")); return; }
   if (cmd === "batal") {
     const qi = E.queue.findIndex((j) => j.u === u);
@@ -1017,14 +1117,20 @@ async function onMessage(m) {
     }
     await ui(m, t, REFRESH_KB("riwayat")); return;
   }
-  if (cmd === "uc") {
-    const links = extractLinks(cm && cm[2] || "");
-    if (links.length) {
-      if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang link-nya."); return; }
-      await startUc(chat, u, id, links[0]); return;
-    }
-    u.pend = { mode: "uc", at: Date.now() };
-    await ui(m, "<b>Video UC</b>\nKirim link sekarang. Bot mengambil videonya lalu langsung mengirimnya ke chat ini (maksimal 50 MB).\n\nContoh: <code>/uc https://drive.google.com/...</code>", PEND_KB); return;
+  if (cmd === "mesh" || cmd === "sky" || cmd === "upload") {
+    if (!u.robloxId || !u.apiKey) { await send(chat, T.needLogin()); return; }
+    u.pend = { mode: cmd, at: Date.now() };
+    const intro = {
+      mesh: "<b>Image to Mesh</b>\nKirim gambar sekarang. Bot membentuk mesh 3D putih polos dari siluet gambar lalu mengunggahnya ke Roblox sebagai Model.\n\nPaling bagus: PNG transparan, atau gambar dengan latar polos (latar dihapus otomatis). Kirim sebagai File (bukan Foto) supaya transparansi dan detail terjaga. Caption gambar dipakai sebagai nama.",
+      sky: "<b>SkyBox 360</b>\nKirim gambar panorama 360 (equirectangular, rasio 2:1). Bot membuat 6 sisi 1024 x 1024, mengunggahnya ke Roblox sebagai Decal, lalu mengirim script Command Bar untuk memasang SkyBox.\n\nKirim sebagai File (bukan Foto) supaya kualitas tidak turun. Caption gambar dipakai sebagai nama.",
+      upload: "<b>Upload RBXM / Animasi</b>\nKirim file .rbxm atau .rbxmx. Bot mendeteksi isinya: KeyframeSequence diunggah sebagai Animasi, selain itu sebagai Model.\n\nCaption file dipakai sebagai nama."
+    }[cmd];
+    await ui(m, intro, PEND_KB); return;
+  }
+  if (cmd === "imgmesh" || cmd === "imgsky") {
+    const pi = u.pendImg && Date.now() - u.pendImg.at < 600000 ? u.pendImg : null;
+    if (!pi) { await ui(m, "Gambar tadi sudah kedaluwarsa. Kirim ulang gambarnya, atau mulai dari /mesh atau /sky.", BACK_KB); return; }
+    await startMedia(chat, u, id, cmd === "imgmesh" ? "mesh" : "sky", pi.md, pi.name); return;
   }
   if (cmd === "obfus" || cmd === "obfuscate" || cmd === "obfuscation") {
     const inline = cm && cm[2] ? String(cm[2]).trim() : "";
@@ -1053,7 +1159,7 @@ async function onMessage(m) {
   if (!pendMode) u.pend = null;
   const luaDoc = luaDocInfo(m);
   // Mode obfuscation: teks apa pun dianggap kode (termasuk yang berisi link), file .lua/.txt diunduh dulu.
-  if (luaDoc || (pendMode === "obfus" && text)) {
+  if ((luaDoc && MEDIA_MODES.indexOf(pendMode) < 0) || (pendMode === "obfus" && text)) {
     if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang kode atau file-nya."); return; }
     if (luaDoc) {
       const f = luaDoc.file, maxB = Math.min(OBFUS_MAX_BYTES, clamp(S.cfg.maxMb, 1, 20, 15) * 1048576);
@@ -1062,11 +1168,22 @@ async function onMessage(m) {
     } else await startObfus(chat, u, id, { text }, "Kode " + hhmm());
     return;
   }
-  if (pendMode === "uc" && text) {
-    const ucLinks = extractLinks(text);
-    if (!ucLinks.length) { await send(chat, "Kirim link (diawali https://) untuk /uc.", { reply_markup: PEND_KB }); return; }
-    if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang link-nya."); return; }
-    await startUc(chat, u, id, ucLinks[0]); return;
+  // Gambar atau file rbxm: dari perintah di caption, dari mode /mesh /sky /upload yang menunggu, atau (rbxm) langsung.
+  const md = mediaOf(m);
+  if (md) {
+    if (stale) { await send(chat, "Pesan ini dikirim saat bot sedang offline. Kirim ulang file-nya."); return; }
+    const capM = m.caption ? /^\/([A-Za-z_]+)(?:@\w+)?(?:\s+([\s\S]*))?$/.exec(String(m.caption).trim()) : null;
+    const capCmd = capM ? capM[1].toLowerCase() : "";
+    const label = capM ? String(capM[2] || "").trim() : String(m.caption || "").trim();
+    let kind = MEDIA_MODES.indexOf(capCmd) > -1 ? capCmd : MEDIA_MODES.indexOf(pendMode) > -1 ? pendMode : "";
+    const nm = label || md.fname;
+    if (!kind && md.type === "rbx") kind = "upload";   // file rbxm tanpa perintah: langsung upload dengan deteksi otomatis
+    if (kind) { await startMedia(chat, u, id, kind, md, nm); return; }
+    if (md.type === "image") {
+      u.pendImg = { md, name: nm, at: Date.now() };
+      await send(chat, "<b>Gambar diterima</b>\nMau dijadikan apa?\n\nMesh: gambar jadi model 3D (PNG transparan atau latar polos paling bagus).\nSkyBox: panorama 360 (rasio 2:1) jadi 6 sisi SkyBox.", { reply_markup: IMG_KB });
+      return;
+    }
   }
   const msgLinks = extractLinks(text);
   if (msgLinks.length && msgLinks.some(linkKind)) {
@@ -1075,8 +1192,8 @@ async function onMessage(m) {
     return;
   }
   if (msgLinks.length) { await send(chat, "Link itu tidak didukung. Bot ini hanya menerima link YouTube (TikTok tidak didukung).", { reply_markup: BACK_KB }); return; }
-  if (pendMode && text) { await send(chat, "Kirim link YouTube.", { reply_markup: PEND_KB }); return; }
-  if (text || m.sticker || m.video || m.voice || m.audio || m.photo || m.document) await send(chat, "Kirim link YouTube untuk upload musik, /uc untuk video dari link, atau /obfus untuk obfuscation kode Lua. Ketik /menu untuk pilihan.\n\nBot ini tidak lagi menerima file audio atau gambar.", { reply_markup: MENU_KB });
+  if (pendMode && text) { await send(chat, MEDIA_MODES.indexOf(pendMode) > -1 ? MEDIA_HINT[pendMode] : "Kirim link YouTube.", { reply_markup: PEND_KB }); return; }
+  if (text || m.sticker || m.video || m.voice || m.audio || m.photo || m.document) await send(chat, "Kirim link YouTube untuk upload musik, /mesh untuk gambar jadi mesh, /sky untuk panorama jadi SkyBox, /upload untuk file rbxm atau animasi, atau /obfus untuk obfuscation kode Lua. Ketik /menu untuk pilihan.", { reply_markup: MENU_KB });
 }
 
 async function cmdRoblox(chat, m, u, args) {
@@ -1113,7 +1230,7 @@ function pump() {
 async function runJob(j) {
   if (j.kind === "links") return runLinks(j);
   if (j.kind === "obfus") return runObfus(j);
-  if (j.kind === "uc") return runUc(j);
+  if (MEDIA_MODES.indexOf(j.kind) > -1) return runMedia(j);
 }
 
 /* ───────────── Tampilan owner ───────────── */
@@ -1140,7 +1257,7 @@ function renderStats() {
   rollStats();
   const users = Object.values(S.users);
   $("btStUsers").textContent = users.filter((u) => u.robloxId).length;
-  $("btStToday").textContent = S.stats.music + S.stats.obfus + (S.stats.uc || 0);
+  $("btStToday").textContent = KINDS.reduce((t, k) => t + (S.stats[k] || 0), 0);
   $("btStMusic").textContent = S.stats.totalMusic;
   $("btStObfus").textContent = S.stats.totalObfus || 0;
 }
@@ -1155,7 +1272,7 @@ function renderUsers() {
     const st = (u.banned ? '<span class="badge off">Diblokir</span>' : "") + (own ? '<span class="badge ok">Owner</span>' : "") + (u.busy ? '<span class="badge ok">Proses</span>' : "");
     return '<div class="item"><div><div class="id">' + esc(u.name) + (u.username ? " (@" + esc(u.username) + ")" : "") + st + "</div>" +
       '<div class="meta">Telegram ' + esc(u.id) + " | Roblox " + (u.robloxId ? esc(u.robloxName || "-") + " #" + esc(u.robloxId) : "belum login") + "</div>" +
-      '<div class="meta">Hari ini: musik ' + use.music + ", obfuscation " + use.obfus + (u.bonus && (u.bonus.music || u.bonus.obfus) ? " | Bonus: +" + (u.bonus.music || 0) + " musik, +" + (u.bonus.obfus || 0) + " obfuscation/hari" : "") + " | Total: musik " + (u.total.music || 0) + ", obfuscation " + (u.total.obfus || 0) + (u.seenAt ? " | " + esc(fmtT(u.seenAt)) : "") + "</div></div>" +
+      '<div class="meta">Hari ini: musik ' + use.music + ", obfuscation " + use.obfus + ", mesh " + use.mesh + ", sky " + use.sky + ", upload " + use.upload + (u.bonus && (u.bonus.music || u.bonus.obfus) ? " | Bonus: +" + (u.bonus.music || 0) + " musik, +" + (u.bonus.obfus || 0) + " obfuscation/hari" : "") + " | Total: musik " + (u.total.music || 0) + ", obfuscation " + (u.total.obfus || 0) + ", mesh " + (u.total.mesh || 0) + ", sky " + (u.total.sky || 0) + ", upload " + (u.total.upload || 0) + (u.seenAt ? " | " + esc(fmtT(u.seenAt)) : "") + "</div></div>" +
       '<div class="btns"><button class="btn small" type="button" data-bt="fill" data-id="' + esc(u.id) + '">Isi ID</button>' +
       (u.bonus && (u.bonus.music || u.bonus.obfus) ? '<button class="btn small" type="button" data-bt="nobonus" data-id="' + esc(u.id) + '">Hapus bonus</button>' : "") +
       '<button class="btn small" type="button" data-bt="reset" data-id="' + esc(u.id) + '">Reset limit</button>' +
@@ -1173,7 +1290,7 @@ function fillForm() {
   $("btToken").value = c.token;
   if ($("btCloud")) $("btCloud").checked = !S.cloudOff;
   $("btOpen").checked = !!c.open; $("btAuto").checked = !!c.autoStart; $("btAwake").checked = !!c.keepAwake;
-  $("btMusic").value = c.musicPerDay; $("btObfusLim").value = c.obfusPerDay; if ($("btUcLim")) $("btUcLim").value = c.ucPerDay; $("btTotal").value = c.totalPerDay; $("btCool").value = c.cooldown; $("btMaxMb").value = c.maxMb;
+  $("btMusic").value = c.musicPerDay; $("btObfusLim").value = c.obfusPerDay; if ($("btMeshLim")) $("btMeshLim").value = c.meshPerDay; if ($("btSkyLim")) $("btSkyLim").value = c.skyPerDay; if ($("btUploadLim")) $("btUploadLim").value = c.uploadPerDay; $("btTotal").value = c.totalPerDay; $("btCool").value = c.cooldown; $("btMaxMb").value = c.maxMb;
   $("btOwnerIds").value = c.ownerIds; $("btWelcome").value = c.welcome;
   if ($("btPhotoUrl")) $("btPhotoUrl").value = c.photoUrl || "";
   renderPhotoState();
@@ -1181,7 +1298,7 @@ function fillForm() {
 function saveCfg() {
   const c = S.cfg;
   c.open = $("btOpen").checked; c.autoStart = $("btAuto").checked; c.keepAwake = $("btAwake").checked;
-  c.musicPerDay = clamp($("btMusic").value, 0, 100000, 3); c.obfusPerDay = clamp($("btObfusLim").value, 0, 100000, 10); if ($("btUcLim")) c.ucPerDay = clamp($("btUcLim").value, 0, 100000, 5);
+  c.musicPerDay = clamp($("btMusic").value, 0, 100000, 3); c.obfusPerDay = clamp($("btObfusLim").value, 0, 100000, 10); if ($("btMeshLim")) c.meshPerDay = clamp($("btMeshLim").value, 0, 100000, 5); if ($("btSkyLim")) c.skyPerDay = clamp($("btSkyLim").value, 0, 100000, 3); if ($("btUploadLim")) c.uploadPerDay = clamp($("btUploadLim").value, 0, 100000, 10);
   c.totalPerDay = clamp($("btTotal").value, 1, 1e6, 300); c.cooldown = clamp($("btCool").value, 0, 3600, 20); c.maxMb = clamp($("btMaxMb").value, 1, 20, 15);
   c.ownerIds = String($("btOwnerIds").value || "").replace(/[^\d,\s]/g, "").trim(); c.welcome = String($("btWelcome").value || "").trim().slice(0, 300);
   save(true); fillForm();

@@ -11361,7 +11361,7 @@ html[data-style="clay"] .page-title{text-shadow:2px 3px 6px rgba(0,0,0,.45)}
             const TOOL_ACCENT = [140, 254, 0];
             const TOOL_MONO = [[246, 246, 247], [176, 178, 184], [124, 126, 132]];
             function toolIsGreen(frame) {
-                return Object.keys(toolState).some(n => (n === 'mesh' || n === 'obfus') && toolState[n] && toolState[n].frame === frame);
+                return Object.keys(toolState).some(n => (n === 'mesh' || n === 'obfus' || n === 'skybox') && toolState[n] && toolState[n].frame === frame);
             }
             function toolRole() {
                 const cl = document.body.classList;
